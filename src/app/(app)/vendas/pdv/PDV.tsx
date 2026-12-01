@@ -37,6 +37,7 @@ interface ProdResult {
   sku: string;
   codigoBarras: string | null;
   nome: string;
+  marca: string | null;
   precoVenda: number;
   estoque: number;
   unidade: string;
@@ -66,6 +67,7 @@ interface CartRow {
   desconto: number;
   estoque: number;
   localizacao?: string | null;
+  marca?: string | null;
   imagemUrl?: string | null;
   semDesconto?: boolean;
 }
@@ -193,6 +195,7 @@ export function PDV({
             desconto: 0,
             estoque: p.estoque,
             localizacao: p.localizacao,
+            marca: p.marca,
             imagemUrl: p.imagemUrl,
             semDesconto: p.semDesconto,
           },
@@ -396,6 +399,9 @@ export function PDV({
                                   ? "sem estoque"
                                   : `${r.estoque} ${r.unidade} em estoque`}
                               </span>
+                              {r.marca && (
+                                <span className="font-medium text-foreground"> · {r.marca}</span>
+                              )}
                               {r.localizacao && <span> · 📍 {r.localizacao}</span>}
                             </span>
                           </span>
@@ -547,6 +553,9 @@ export function PDV({
                                 >
                                   estoque: {r.estoque}
                                 </span>
+                                {r.marca && (
+                                  <span className="ml-2 font-sans font-medium text-foreground">{r.marca}</span>
+                                )}
                                 {r.localizacao && (
                                   <span className="ml-2">📍 {r.localizacao}</span>
                                 )}

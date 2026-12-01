@@ -86,6 +86,7 @@ export default async function PdvPage({
           desconto: it.desconto,
           estoque: it.product?.estoque ?? 0,
           localizacao: it.product?.localizacao ?? null,
+          marca: it.product?.marca ?? null,
           imagemUrl: it.product?.imagemUrl ?? null,
           semDesconto: it.tipo !== "SERVICO" && semDesconto(it.product?.ncm),
         })),

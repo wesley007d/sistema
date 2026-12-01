@@ -20,6 +20,7 @@ export async function GET(req: Request) {
         sku: true,
         codigoBarras: true,
         nome: true,
+        marca: true,
         precoVenda: true,
         estoque: true,
         unidade: true,
