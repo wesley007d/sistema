@@ -6,6 +6,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { money, dateTime } from "@/lib/format";
 import { StatusBadge } from "../../notas/StatusBadge";
 import { BotaoImprimirCupom } from "@/components/ImprimirCupom";
+import { BotaoWhatsappOrcamento } from "@/components/WhatsappOrcamento";
 import { DescartarOrcamentoForm } from "../DescartarOrcamentoForm";
 import { DescartarPreVendaForm } from "../DescartarPreVendaForm";
 import { AprovacaoDescontoForm } from "../aprovacoes/AprovacaoDescontoForm";
@@ -36,6 +37,13 @@ export default async function VendaDetalhePage({
     },
   });
   if (!venda) notFound();
+  const empresa =
+    venda.status === "ORCAMENTO"
+      ? await db.company.findUnique({
+          where: { id: user.companyId },
+          select: { nomeFantasia: true, razaoSocial: true, telefone: true },
+        })
+      : null;
 
   const ehOrcamento = venda.status === "ORCAMENTO";
   const orcDescartado = venda.status === "ORCAMENTO_CANCELADO";
@@ -65,6 +73,15 @@ export default async function VendaDetalhePage({
             {ehOrcamento && (
               <>
                 <BotaoImprimirCupom vendaId={venda.id} className="btn-ghost" />
+                <BotaoWhatsappOrcamento
+                  telefones={[venda.partner?.celular, venda.partner?.telefone]}
+                  orcamento={{
+                    ...venda,
+                    clienteNome: venda.partner?.nome,
+                    empresaNome: empresa?.nomeFantasia || empresa?.razaoSocial,
+                    empresaTelefone: empresa?.telefone,
+                  }}
+                />
                 <Link href={`/vendas/pdv?orcamento=${id}`} className="btn-ghost">
                   Editar orçamento
                 </Link>

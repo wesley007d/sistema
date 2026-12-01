@@ -3,6 +3,7 @@ import { requireDb } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { BotaoImprimirCupom } from "@/components/ImprimirCupom";
+import { BotaoWhatsappOrcamento } from "@/components/WhatsappOrcamento";
 import { money, dateTime } from "@/lib/format";
 import { DescartarOrcamentoForm } from "../DescartarOrcamentoForm";
 import { enviarOrcamentoAoCaixa, excluirOrcamento } from "../actions";
@@ -16,12 +17,22 @@ function motivoDe(obs: string | null) {
 export default async function OrcamentosPage() {
   const { user, db } = await requireDb();
   const ehAdmin = user.role === "ADMIN";
-  const orcamentos = await db.sale.findMany({
-    where: { status: { in: ["ORCAMENTO", "ORCAMENTO_CANCELADO"] } },
-    include: { partner: true, operador: true },
-    orderBy: { numero: "desc" },
-    take: 200,
-  });
+  const [orcamentos, empresa] = await Promise.all([
+    db.sale.findMany({
+      where: { status: { in: ["ORCAMENTO", "ORCAMENTO_CANCELADO"] } },
+      include: {
+        partner: true,
+        operador: true,
+        items: { select: { descricao: true, quantidade: true, total: true } },
+      },
+      orderBy: { numero: "desc" },
+      take: 200,
+    }),
+    db.company.findUnique({
+      where: { id: user.companyId },
+      select: { nomeFantasia: true, razaoSocial: true, telefone: true },
+    }),
+  ]);
 
   return (
     <div>
@@ -83,6 +94,16 @@ export default async function OrcamentosPage() {
                     <BotaoImprimirCupom
                       vendaId={o.id}
                       className="btn-ghost px-2 py-1 text-xs"
+                    />
+                    <BotaoWhatsappOrcamento
+                      className="btn-ghost px-2 py-1 text-xs"
+                      telefones={[o.partner?.celular, o.partner?.telefone]}
+                      orcamento={{
+                        ...o,
+                        clienteNome: o.partner?.nome,
+                        empresaNome: empresa?.nomeFantasia || empresa?.razaoSocial,
+                        empresaTelefone: empresa?.telefone,
+                      }}
                     />
                     <Link
                       href={`/vendas/pdv?orcamento=${o.id}`}
