@@ -18,7 +18,12 @@ export default async function CupomPage({
   const [venda, company] = await Promise.all([
     db.sale.findUnique({
       where: { id },
-      include: { partner: true, items: true, payments: true, operador: true },
+      include: {
+        partner: true,
+        items: { include: { product: { select: { marca: true } } } },
+        payments: true,
+        operador: true,
+      },
     }),
     db.company.findUnique({ where: { id: user.companyId } }),
   ]);
@@ -70,6 +75,7 @@ export default async function CupomPage({
           <div key={it.id} className="mb-1">
             <p>
               {it.descricao}
+              {it.product?.marca ? ` · ${it.product.marca}` : ""}
               {it.tipo === "SERVICO" ? " (serviço)" : ""}
               {it.mecanico ? ` — ${it.mecanico}` : ""}
             </p>

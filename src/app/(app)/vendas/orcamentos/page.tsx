@@ -23,14 +23,33 @@ export default async function OrcamentosPage() {
       include: {
         partner: true,
         operador: true,
-        items: { select: { descricao: true, quantidade: true, total: true } },
+        items: {
+          select: {
+            descricao: true,
+            quantidade: true,
+            precoUnit: true,
+            desconto: true,
+            total: true,
+            tipo: true,
+            product: { select: { marca: true } },
+          },
+        },
       },
       orderBy: { numero: "desc" },
       take: 200,
     }),
     db.company.findUnique({
       where: { id: user.companyId },
-      select: { nomeFantasia: true, razaoSocial: true, telefone: true },
+      select: {
+            nomeFantasia: true,
+            razaoSocial: true,
+            telefone: true,
+            logradouro: true,
+            numero: true,
+            bairro: true,
+            municipio: true,
+            uf: true,
+          },
     }),
   ]);
 
@@ -101,8 +120,7 @@ export default async function OrcamentosPage() {
                       orcamento={{
                         ...o,
                         clienteNome: o.partner?.nome,
-                        empresaNome: empresa?.nomeFantasia || empresa?.razaoSocial,
-                        empresaTelefone: empresa?.telefone,
+                        empresa,
                       }}
                     />
                     <Link

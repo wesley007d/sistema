@@ -31,7 +31,7 @@ export default async function VendaDetalhePage({
     include: {
       partner: true,
       operador: true,
-      items: { include: { product: { select: { imagemUrl: true } } } },
+      items: { include: { product: { select: { imagemUrl: true, marca: true } } } },
       payments: true,
       invoices: { orderBy: { createdAt: "desc" } },
     },
@@ -41,7 +41,16 @@ export default async function VendaDetalhePage({
     venda.status === "ORCAMENTO"
       ? await db.company.findUnique({
           where: { id: user.companyId },
-          select: { nomeFantasia: true, razaoSocial: true, telefone: true },
+          select: {
+            nomeFantasia: true,
+            razaoSocial: true,
+            telefone: true,
+            logradouro: true,
+            numero: true,
+            bairro: true,
+            municipio: true,
+            uf: true,
+          },
         })
       : null;
 
@@ -78,8 +87,7 @@ export default async function VendaDetalhePage({
                   orcamento={{
                     ...venda,
                     clienteNome: venda.partner?.nome,
-                    empresaNome: empresa?.nomeFantasia || empresa?.razaoSocial,
-                    empresaTelefone: empresa?.telefone,
+                    empresa,
                   }}
                 />
                 <Link href={`/vendas/pdv?orcamento=${id}`} className="btn-ghost">
