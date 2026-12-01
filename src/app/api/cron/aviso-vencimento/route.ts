@@ -1,5 +1,6 @@
 import { segredoConfere } from "@/lib/segredo";
 import { enviarAvisosVencimento } from "@/lib/aviso-vencimento";
+import { enviarRelatoriosMensais } from "@/lib/relatorio-mensal";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +20,30 @@ export async function GET(req: Request) {
     return new Response("não autorizado", { status: 401 });
   }
 
-  try {
-    const resultados = await enviarAvisosVencimento();
-    return Response.json({ ok: true, enviados: resultados.length, resultados });
-  } catch (e) {
-    const erro = e instanceof Error ? e.message : String(e);
-    return Response.json({ ok: false, erro }, { status: 500 });
-  }
+  // Avisos de vencimento e relatório mensal rodam separados: a falha de um
+  // não impede o outro.
+  const [avisos, relatorios] = await Promise.allSettled([
+    enviarAvisosVencimento(),
+    enviarRelatoriosMensais(),
+  ]);
+  const msg = (x: PromiseSettledResult<unknown>) =>
+    x.status === "rejected"
+      ? x.reason instanceof Error
+        ? x.reason.message
+        : String(x.reason)
+      : undefined;
+  const resultados = avisos.status === "fulfilled" ? avisos.value : [];
+  const relatoriosMensais = relatorios.status === "fulfilled" ? relatorios.value : [];
+  const ok = avisos.status === "fulfilled" && relatorios.status === "fulfilled";
+  return Response.json(
+    {
+      ok,
+      enviados: resultados.length,
+      resultados,
+      relatoriosMensais,
+      erroAvisos: msg(avisos),
+      erroRelatorios: msg(relatorios),
+    },
+    { status: ok ? 200 : 500 },
+  );
 }

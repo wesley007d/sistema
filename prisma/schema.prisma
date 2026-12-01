@@ -113,7 +113,7 @@ model AvisoVencimento {
   id            String   @id @default(cuid())
   companyId     String
   company       Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  tipo          String // lembrete_3d, vence_hoje, atraso, bloqueada
+  tipo          String // lembrete_3d, vence_amanha, vence_hoje, atraso, bloqueada, relatorio_mensal
   venceRef      DateTime
   destinatarios String // e-mails separados por virgula
   sucesso       Boolean  @default(true)
