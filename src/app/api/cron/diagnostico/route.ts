@@ -1,3 +1,4 @@
+import { segredoConfere } from "@/lib/segredo";
 export const dynamic = "force-dynamic";
 
 /**
@@ -11,7 +12,7 @@ export async function GET(req: Request) {
   const secretRecebido =
     url.searchParams.get("secret") ??
     req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!secretEsperado || secretRecebido !== secretEsperado) {
+  if (!segredoConfere(secretRecebido, secretEsperado)) {
     return new Response("não autorizado", { status: 401 });
   }
 

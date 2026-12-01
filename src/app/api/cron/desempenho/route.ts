@@ -1,3 +1,4 @@
+import { segredoConfere } from "@/lib/segredo";
 import os from "node:os";
 import { prisma } from "@/lib/db";
 
@@ -14,7 +15,7 @@ export async function GET(req: Request) {
   const recebido =
     url.searchParams.get("secret") ??
     req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!esperado || recebido !== esperado) {
+  if (!segredoConfere(recebido, esperado)) {
     return new Response("não autorizado", { status: 401 });
   }
 
