@@ -43,12 +43,6 @@ export interface EmpresaOrcamento {
 
 const LINHA = "━━━━━━━━━━━━━━━";
 
-function enderecoDe(e: EmpresaOrcamento): string | null {
-  const rua = [e.logradouro, e.numero].filter(Boolean).join(", ");
-  const cidade = [e.municipio, e.uf].filter(Boolean).join("/");
-  const partes = [rua, e.bairro, cidade].filter((p) => p && p.trim());
-  return partes.length ? partes.join(" - ") : null;
-}
 
 /** "1" para inteiro, "1,5" para fracionado. */
 function qtd(n: number): string {
@@ -82,14 +76,14 @@ export function mensagemOrcamento(o: {
 
   const l: string[] = [];
   if (loja) l.push(`*${loja.toUpperCase()}*`);
-  l.push(`🧾 *Orçamento nº ${o.numero}*`);
-  l.push(`📅 ${date(o.createdAt)} · válido até ${date(validade)}`);
-  if (cliente) l.push(`👤 ${cliente}`);
+  l.push(`*Orçamento nº ${o.numero}*`);
+  l.push(`Data: ${date(o.createdAt)} · válido até ${date(validade)}`);
+  if (cliente) l.push(`Cliente: ${cliente}`);
   l.push(LINHA);
 
   o.items.forEach((it, i) => {
     const servico = it.tipo === "SERVICO";
-    l.push(`*${i + 1}. ${it.descricao}*${servico ? " 🔧" : ""}`);
+    l.push(`*${i + 1}. ${it.descricao}*${servico ? " (serviço)" : ""}`);
     const marca = it.product?.marca?.trim();
     if (marca) l.push(`   Marca: _${marca}_`);
     const conta = `${qtd(it.quantidade)} x ${money(it.precoUnit)}`;
@@ -105,14 +99,11 @@ export function mensagemOrcamento(o: {
     if (o.desconto > 0.001) l.push(`Desconto: - ${money(o.desconto)}`);
     if (o.acrescimo > 0.001) l.push(`Acréscimo: + ${money(o.acrescimo)}`);
   }
-  l.push(`💰 *TOTAL: ${money(o.total)}*`);
-  l.push("");
-  l.push("✅ Para aprovar, é só responder esta mensagem.");
-
-  const endereco = enderecoDe(e);
-  if (e.telefone || endereco) l.push("");
-  if (e.telefone) l.push(`📞 ${e.telefone}`);
-  if (endereco) l.push(`📍 ${endereco}`);
+  l.push(`*TOTAL: ${money(o.total)}*`);
+  if (e.telefone) {
+    l.push("");
+    l.push(`Contato: ${e.telefone}`);
+  }
 
   // money() usa espaço não separável depois do "R$"; troca pelo comum para
   // não aparecer caractere estranho ao copiar a mensagem.
