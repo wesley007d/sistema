@@ -50,7 +50,10 @@ export default async function OSDetalhePage({
     : [];
 
   const proximas = OS_FLUXO[os.status] ?? [];
-  const podeCancelar = os.status !== "ENTREGUE" && os.status !== "CANCELADA";
+  // OS entregue: só o administrador cancela (ex.: teste ou entrega desfeita)
+  const podeCancelar =
+    os.status !== "CANCELADA" &&
+    (os.status !== "ENTREGUE" || user.role === "ADMIN");
   const ultimaObs =
     (os.observacao ?? "").split("\n").filter(Boolean).pop() ?? null;
   const temServicos = os.items.some((i) => i.tipo === "SERVICO");

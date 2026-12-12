@@ -30,7 +30,7 @@ const FLUXO: Record<string, string[]> = {
   APROVADA: ["EM_EXECUCAO", "CANCELADA"],
   EM_EXECUCAO: ["CONCLUIDA", "CANCELADA"],
   CONCLUIDA: ["ENTREGUE", "CANCELADA"],
-  ENTREGUE: [],
+  ENTREGUE: ["CANCELADA"], // só ADMIN (conferido em setOSStatus)
   CANCELADA: ["ORCAMENTO"],
 };
 
@@ -248,7 +248,19 @@ export async function setOSStatus(id: string, novo: string, formData?: FormData)
     const motivo = str(formData?.get("motivo")).trim();
     if (motivo.length < 5)
       throw new Error("Informe o motivo do cancelamento (mín. 5 caracteres).");
-    carimbo = `Cancelada por ${user.nome}: ${motivo}`;
+    if (os.status === "ENTREGUE" && user.role !== "ADMIN")
+      throw new Error("Só o administrador pode cancelar uma OS já entregue.");
+    // Nota autorizada (ou em processamento) precisa ser cancelada antes,
+    // senão fica nota válida para uma OS cancelada.
+    const notaAtiva = await db.invoice.findFirst({
+      where: { serviceOrderId: id, status: { in: ["AUTORIZADA", "PROCESSANDO"] } },
+      select: { tipo: true, numero: true },
+    });
+    if (notaAtiva)
+      throw new Error(
+        `Cancele primeiro a ${notaAtiva.tipo} nº ${notaAtiva.numero} desta OS (tela da nota).`,
+      );
+    carimbo = `Cancelada por ${user.nome}${os.status === "ENTREGUE" ? " (após entrega)" : ""}: ${motivo}`;
   }
 
   await db.$transaction(async (tx) => {
