@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { money } from "@/lib/format";
+import { BotaoPixQrCode, type PixLoja } from "@/components/PixQrCode";
 import { calcPagamento } from "@/lib/pagamento";
 import { AutorizacaoAdmin } from "@/components/AutorizacaoAdmin";
 
@@ -105,6 +106,7 @@ export function PDV({
   limiteDesconto = 10,
   podeAlterarPreco = false,
   editarOrcamento,
+  pix = null,
 }: {
   partners: { id: string; nome: string }[];
   /** Nomes de mecânicos já usados — sugestões no campo da linha de serviço. */
@@ -124,6 +126,8 @@ export function PDV({
     salvar: (formData: FormData) => void;
     salvarEEnviar: (formData: FormData) => void;
   };
+  /** Chave Pix da loja: com ela, a linha de Pix ganha o botão de QR Code. */
+  pix?: PixLoja | null;
 }) {
   const recebendo = !!preVenda && !editarOrcamento;
   const [cart, setCart] = useState<CartRow[]>(preVenda?.itens ?? []);
@@ -759,6 +763,9 @@ export function PDV({
                     )
                   }
                 />
+                {pix && p.forma === "PIX" && (
+                  <BotaoPixQrCode pix={pix} valor={Number(p.valor) || 0} />
+                )}
                 <button
                   type="button"
                   onClick={() =>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { money } from "@/lib/format";
 import { calcPagamento } from "@/lib/pagamento";
+import { BotaoPixQrCode, type PixLoja } from "@/components/PixQrCode";
 
 interface Item {
   descricao: string;
@@ -50,6 +51,7 @@ export function CaixaReceber({
   total,
   items,
   pagamentosIniciais,
+  pix = null,
 }: {
   action: (formData: FormData) => void;
   numero: number;
@@ -60,6 +62,7 @@ export function CaixaReceber({
   total: number;
   items: Item[];
   pagamentosIniciais?: Pay[];
+  pix?: PixLoja | null;
 }) {
   const [pagamentos, setPagamentos] = useState<Pay[]>(
     pagamentosIniciais ?? [],
@@ -205,6 +208,9 @@ export function CaixaReceber({
                   value={p.valor || ""}
                   onChange={(e) => setValor(i, Number(e.target.value) || 0)}
                 />
+                {pix && p.forma === "PIX" && (
+                  <BotaoPixQrCode pix={pix} valor={Number(p.valor) || 0} txid={`VENDA${numero}`} />
+                )}
                 <button
                   type="button"
                   onClick={() => rm(i)}

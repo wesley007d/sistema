@@ -62,6 +62,7 @@ async function saveCompany(formData: FormData) {
     crt: Number(str(formData.get("crt")) || "1"),
     email: optStr(formData.get("email")),
     telefone: optStr(formData.get("telefone")),
+    chavePix: optStr(formData.get("chavePix"))?.slice(0, 77) ?? null,
     cep: optStr(formData.get("cep")),
     logradouro: optStr(formData.get("logradouro")),
     numero: optStr(formData.get("numero")),
@@ -265,6 +266,18 @@ export default async function ConfiguracoesPage() {
             <Field label="Alíquota Simples (%)" name="aliquotaSimples" type="number" step="0.01" defaultValue={c.aliquotaSimples} />
             <Field label="E-mail" name="email" type="email" defaultValue={c.email} />
             <Field label="Telefone" name="telefone" defaultValue={c.telefone} />
+            <div className="sm:col-span-2">
+              <Field
+                label="Chave Pix (opcional)"
+                name="chavePix"
+                defaultValue={c.chavePix}
+                placeholder="CNPJ, CPF, e-mail, celular (+55...) ou chave aleatória"
+              />
+              <p className="mt-1 text-xs text-muted">
+                Preenchida, o PDV e o caixa mostram um QR Code Pix com o valor da venda.
+                O dinheiro cai direto na conta dessa chave; confira o recebimento no app do banco.
+              </p>
+            </div>
           </div>
         </section>
 

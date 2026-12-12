@@ -5,6 +5,7 @@ import { LIMITE_DESCONTO_VENDEDOR } from "@/lib/aprovacao";
 import { getOpenCashSession } from "@/lib/caixa";
 import { PageHeader } from "@/components/PageHeader";
 import { PDV } from "./PDV";
+import { pixDaLoja } from "@/lib/pix-loja";
 import { semDesconto } from "@/lib/desconto";
 import {
   atualizarOrcamento,
@@ -30,7 +31,7 @@ export default async function PdvPage({
   const { user, db } = await requireDb();
   // Vendedor (só permissão `pdv`): monta a venda e envia ao caixa, não fecha.
   const soPreVenda = !can(user, "vendas");
-  const [parceiros, osTecnicos, vendaMecs, sessaoCaixa] = await Promise.all([
+  const [parceiros, osTecnicos, vendaMecs, sessaoCaixa, pix] = await Promise.all([
     db.partner.findMany({
       where: { ativo: true, tipo: { in: ["CLIENTE", "AMBOS"] } },
       orderBy: { nome: "asc" },
@@ -49,6 +50,7 @@ export default async function PdvPage({
       take: 50,
     }),
     getOpenCashSession(db),
+    pixDaLoja(db, user.companyId),
   ]);
 
   // Editar orçamento já feito: carrega os itens no PDV e regrava o mesmo número.
@@ -148,6 +150,7 @@ export default async function PdvPage({
         soPreVenda={soPreVenda}
         limiteDesconto={LIMITE_DESCONTO_VENDEDOR}
         podeAlterarPreco={user.role === "ADMIN"}
+        pix={pix}
       />
     </div>
   );

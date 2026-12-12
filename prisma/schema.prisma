@@ -32,7 +32,8 @@ model Company {
   crt               Int      @default(1) // 1=Simples, 2=Simples excesso, 3=Regime normal
   email             String?
   telefone          String?
-  cep               String?
+  chavePix          String? // chave Pix da loja p/ QR Code no PDV/caixa (opcional)
+  cep              String?
   logradouro        String?
   numero            String?
   complemento       String?

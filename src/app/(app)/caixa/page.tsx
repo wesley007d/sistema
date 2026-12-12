@@ -6,6 +6,7 @@ import { getOpenCashSession, resumoSessaoCaixa } from "@/lib/caixa";
 import { receberVenda, voltarParaOrcamento } from "../vendas/actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { CaixaReceber } from "./CaixaReceber";
+import { pixDaLoja } from "@/lib/pix-loja";
 import { abrirCaixa } from "./actions";
 import { FecharCaixaForm } from "./FecharCaixaForm";
 import { BotaoImprimirCupom, AutoImprimirCupom } from "@/components/ImprimirCupom";
@@ -17,7 +18,7 @@ export default async function CaixaPage({
 }: {
   searchParams: Promise<{ venda?: string; imprimir?: string }>;
 }) {
-  const { db } = await requireDb();
+  const { user, db } = await requireDb();
   const { venda: vendaParam, imprimir } = await searchParams;
   const sessao = await getOpenCashSession(db);
 
@@ -91,6 +92,7 @@ export default async function CaixaPage({
             `/caixa?imprimir=${sale.id}`,
           )}
           numero={sale.numero}
+          pix={await pixDaLoja(db, user.companyId)}
           clienteNome={sale.partner?.nome ?? "Consumidor"}
           partnerId={sale.partnerId}
           descontoGeral={sale.desconto}
