@@ -126,13 +126,9 @@ export default async function VendaDetalhePage({
               </Link>
             )}
             {venda.status !== "ABERTA" && !ehOrcamento && (
-              <a
-                href={`/vendas/${venda.id}/cupom`}
-                target="_blank"
-                className="btn-ghost"
-              >
+              <BotaoImprimirCupom vendaId={venda.id} className="btn-ghost">
                 Cupom
-              </a>
+              </BotaoImprimirCupom>
             )}
             {venda.status === "FINALIZADA" &&
               !venda.invoices.some((n) => n.status !== "CANCELADA") && (

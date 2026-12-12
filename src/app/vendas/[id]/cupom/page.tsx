@@ -59,6 +59,9 @@ export default async function CupomPage({
             {company?.logradouro}, {company?.numero} — {company?.municipio}/
             {company?.uf}
           </p>
+          {company?.telefone?.trim() && (
+            <p className="font-bold">Tel/WhatsApp: {company.telefone.trim()}</p>
+          )}
         </div>
         <hr className="my-2 border-dashed border-black" />
         <p>{venda.status === "ORCAMENTO" ? "ORÇAMENTO" : "CUPOM NÃO FISCAL"}</p>
