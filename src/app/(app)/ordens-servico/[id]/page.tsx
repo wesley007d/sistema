@@ -289,7 +289,7 @@ export default async function OSDetalhePage({
           )}
 
           {["ORCAMENTO", "CANCELADA"].includes(os.status) &&
-            os.invoices.length === 0 && (
+            os.invoices.every((n) => n.status === "CANCELADA") && (
               <form action={deleteServiceOrder.bind(null, id)}>
                 <ConfirmButton message="Excluir esta OS?" className="btn-danger w-full">
                   Excluir OS

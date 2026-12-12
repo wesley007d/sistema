@@ -420,13 +420,20 @@ export async function faturarOS(id: string, formData: FormData) {
 
 export async function deleteServiceOrder(id: string) {
   const { db } = await requireDbPermission("ordens_servico");
-  const os = await db.serviceOrder.findUniqueOrThrow({ where: { id } });
-  if (!["ORCAMENTO", "CANCELADA"].includes(os.status))
-    throw new Error("Só é possível excluir OS em orçamento ou cancelada.");
-  const notas = await db.invoice.count({ where: { serviceOrderId: id } });
-  if (notas > 0)
-    throw new Error("Existem notas vinculadas a esta OS. Cancele-as antes.");
-  await db.serviceOrder.delete({ where: { id } });
+  const os = await db.serviceOrder.findUnique({ where: { id } });
+  if (os) {
+    if (!["ORCAMENTO", "CANCELADA"].includes(os.status))
+      throw new Error("Só é possível excluir OS em orçamento ou cancelada. Cancele a OS antes.");
+    // Nota cancelada não impede: ela continua em Notas Fiscais (só perde o
+    // vínculo com a OS). Nota ainda válida/rascunho precisa ser resolvida antes.
+    const notasAtivas = await db.invoice.count({
+      where: { serviceOrderId: id, status: { not: "CANCELADA" } },
+    });
+    if (notasAtivas > 0)
+      throw new Error("Existem notas desta OS que não estão canceladas. Cancele-as antes.");
+    await db.serviceOrder.delete({ where: { id } });
+  }
   revalidatePath("/ordens-servico");
+  revalidatePath("/");
   redirect("/ordens-servico");
 }

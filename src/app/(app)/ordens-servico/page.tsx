@@ -3,6 +3,8 @@ import { requireDb } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { money, date } from "@/lib/format";
 import { OSStatusBadge } from "./OSStatusBadge";
+import { ConfirmButton } from "@/components/ConfirmButton";
+import { deleteServiceOrder } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +17,12 @@ export default async function OrdensServicoPage({
   const { status } = await searchParams;
   const ordens = await db.serviceOrder.findMany({
     where: status ? { status } : undefined,
-    include: { partner: true, vehicle: true, _count: { select: { items: true } } },
+    include: {
+      partner: true,
+      vehicle: true,
+      invoices: { select: { status: true } },
+      _count: { select: { items: true } },
+    },
     orderBy: { numero: "desc" },
     take: 200,
   });
@@ -27,6 +34,7 @@ export default async function OrdensServicoPage({
     { label: "Em execução", value: "EM_EXECUCAO" },
     { label: "Concluída", value: "CONCLUIDA" },
     { label: "Entregue", value: "ENTREGUE" },
+    { label: "Cancelada", value: "CANCELADA" },
   ];
 
   return (
@@ -64,12 +72,13 @@ export default async function OrdensServicoPage({
               <th className="th text-right">Itens</th>
               <th className="th text-right">Total</th>
               <th className="th">Status</th>
+              <th className="th"></th>
             </tr>
           </thead>
           <tbody>
             {ordens.length === 0 && (
               <tr>
-                <td className="td text-muted" colSpan={7}>
+                <td className="td text-muted" colSpan={8}>
                   Nenhuma OS.{" "}
                   <Link href="/ordens-servico/nova" className="text-primary">
                     Abrir a primeira
@@ -100,6 +109,19 @@ export default async function OrdensServicoPage({
                 <td className="td text-right font-medium">{money(os.total)}</td>
                 <td className="td">
                   <OSStatusBadge status={os.status} />
+                </td>
+                <td className="td text-right">
+                  {["ORCAMENTO", "CANCELADA"].includes(os.status) &&
+                    os.invoices.every((n) => n.status === "CANCELADA") && (
+                      <form action={deleteServiceOrder.bind(null, os.id)}>
+                        <ConfirmButton
+                          message={`Excluir a OS nº ${os.numero}? Não dá para desfazer.`}
+                          className="text-xs font-medium text-red-600 hover:underline"
+                        >
+                          Excluir
+                        </ConfirmButton>
+                      </form>
+                    )}
                 </td>
               </tr>
             ))}

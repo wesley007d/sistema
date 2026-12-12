@@ -1,5 +1,6 @@
 import type { ScopedDb } from "@/lib/tenant-db";
 import type { Period } from "@/lib/period";
+import { filtroSaidaNaoCancelada } from "@/lib/dre";
 
 /**
  * Carregadores dos relatórios gerenciais. As telas em "relatorios" e as rotas
@@ -154,6 +155,7 @@ export async function carregarRelatorioEstoque(
   period: Period,
 ): Promise<RelEstoque> {
   const range = { gte: period.de, lte: period.ate };
+  const naoCancelada = await filtroSaidaNaoCancelada(db);
 
   const [produtos, abaixoMin, saidasAgg] = await Promise.all([
     db.product.findMany({ where: { ativo: true }, orderBy: { nome: "asc" } }),
@@ -167,6 +169,7 @@ export async function carregarRelatorioEstoque(
         tipo: "SAIDA",
         origem: { in: ["VENDA", "OS", "NFE"] },
         createdAt: range,
+        ...naoCancelada,
       },
       _sum: { quantidade: true },
     }),

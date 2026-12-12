@@ -36,9 +36,41 @@ export interface Dre {
   margemLiquida: number;
 }
 
+/**
+ * Filtro p/ saídas de estoque que NÃO vieram de venda/OS cancelada. Quando a
+ * venda ou a OS é cancelada a peça volta (ENTRADA DEVOLUCAO), mas a SAIDA
+ * original continua no histórico — sem este filtro ela virava custo (CMV) e
+ * puxava o resultado do mês para negativo.
+ */
+export async function filtroSaidaNaoCancelada(db: ScopedDb) {
+  const [vendas, oss, devolucoes] = await Promise.all([
+    db.sale.findMany({ where: { status: "CANCELADA" }, select: { id: true } }),
+    db.serviceOrder.findMany({ where: { status: "CANCELADA" }, select: { id: true } }),
+    db.stockMovement.findMany({
+      where: { tipo: "ENTRADA", origem: "DEVOLUCAO", origemId: { not: null } },
+      select: { origemId: true },
+      distinct: ["origemId"],
+    }),
+  ]);
+  // OS cancelada e depois EXCLUÍDA: não existe mais p/ checar o status, mas a
+  // devolução ao estoque ficou registrada — trata como cancelada também.
+  const devIds = devolucoes.map((d) => d.origemId as string);
+  const [vendasExist, ossExist] = devIds.length
+    ? await Promise.all([
+        db.sale.findMany({ where: { id: { in: devIds } }, select: { id: true } }),
+        db.serviceOrder.findMany({ where: { id: { in: devIds } }, select: { id: true } }),
+      ])
+    : [[], []];
+  const existe = new Set([...vendasExist, ...ossExist].map((x) => x.id));
+  const orfas = devIds.filter((id) => !existe.has(id));
+  const ids = [...vendas, ...oss].map((x) => x.id).concat(orfas);
+  return { OR: [{ origemId: null }, { origemId: { notIn: ids } }] };
+}
+
 /** Monta o DRE gerencial (regime de competência) do período. */
 export async function montarDre(db: ScopedDb, p: Period): Promise<Dre> {
   const range = { gte: p.de, lte: p.ate };
+  const naoCancelada = await filtroSaidaNaoCancelada(db);
 
   const [vendas, osConcluidas, notasAutorizadas, cmvMov, saidasCaixa] =
     await Promise.all([
@@ -60,6 +92,7 @@ export async function montarDre(db: ScopedDb, p: Period): Promise<Dre> {
           tipo: "SAIDA",
           origem: { in: ["VENDA", "OS"] },
           createdAt: range,
+          ...naoCancelada,
         },
         select: { quantidade: true, custoUnit: true },
       }),
