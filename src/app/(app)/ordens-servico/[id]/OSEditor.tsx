@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { money } from "@/lib/format";
 import { SubmitButton } from "@/components/SubmitButton";
+import { BuscaItem } from "@/components/BuscaItem";
 
 interface CatProduct {
   id: string;
@@ -11,6 +12,8 @@ interface CatProduct {
   precoVenda: number;
   estoque: number;
   unidade: string;
+  marca?: string | null;
+  codigoBarras?: string | null;
 }
 interface CatService {
   id: string;
@@ -86,8 +89,37 @@ export function OSEditor({
   );
   const [desconto, setDesconto] = useState(os.desconto);
   const [novoVeiculo, setNovoVeiculo] = useState(false);
-  const [pickProd, setPickProd] = useState("");
-  const [pickServ, setPickServ] = useState("");
+  const itensProd = useMemo(
+    () =>
+      produtos.map((p) => ({
+        id: p.id,
+        nome: p.nome,
+        codigos: [p.sku, p.codigoBarras],
+        extras: [p.marca],
+        detalhe: (
+          <>
+            {p.sku} ·{" "}
+            <span className={p.estoque > 0 ? "text-green-700" : "text-red-600"}>
+              {p.estoque} {p.unidade} em estoque
+            </span>
+            {p.marca ? ` · ${p.marca}` : ""}
+          </>
+        ),
+        direita: money(p.precoVenda),
+      })),
+    [produtos],
+  );
+  const itensServ = useMemo(
+    () =>
+      servicos.map((s) => ({
+        id: s.id,
+        nome: s.nome,
+        codigos: [s.codigo],
+        detalhe: s.codigo,
+        direita: money(s.preco),
+      })),
+    [servicos],
+  );
 
   function addProduto(id: string) {
     const p = produtos.find((x) => x.id === id);
@@ -104,7 +136,6 @@ export function OSEditor({
         estoque: p.estoque,
       },
     ]);
-    setPickProd("");
   }
   function addServico(id: string) {
     const s = servicos.find((x) => x.id === id);
@@ -120,7 +151,6 @@ export function OSEditor({
         desconto: 0,
       },
     ]);
-    setPickServ("");
   }
   function addManual(tipo: "PECA" | "SERVICO") {
     setRows((r) => [
@@ -297,39 +327,11 @@ export function OSEditor({
           <div className="mb-4 flex flex-wrap items-end gap-3">
             <div className="min-w-56 flex-1">
               <label className="label">Adicionar peça</label>
-              <select
-                className="input"
-                value={pickProd}
-                onChange={(e) => {
-                  setPickProd(e.target.value);
-                  if (e.target.value) addProduto(e.target.value);
-                }}
-              >
-                <option value="">Selecione…</option>
-                {produtos.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.sku} · {p.nome} — {money(p.precoVenda)} (est. {p.estoque})
-                  </option>
-                ))}
-              </select>
+              <BuscaItem itens={itensProd} onEscolher={addProduto} placeholder="Digite o nome, código ou marca da peça…" />
             </div>
             <div className="min-w-56 flex-1">
               <label className="label">Adicionar serviço</label>
-              <select
-                className="input"
-                value={pickServ}
-                onChange={(e) => {
-                  setPickServ(e.target.value);
-                  if (e.target.value) addServico(e.target.value);
-                }}
-              >
-                <option value="">Selecione…</option>
-                {servicos.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.codigo} · {s.nome} — {money(s.preco)}
-                  </option>
-                ))}
-              </select>
+              <BuscaItem itens={itensServ} onEscolher={addServico} placeholder="Digite o nome do serviço…" />
             </div>
             <button type="button" onClick={() => addManual("PECA")} className="btn-ghost">
               + peça avulsa

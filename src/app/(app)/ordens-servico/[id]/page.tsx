@@ -204,6 +204,8 @@ export default async function OSDetalhePage({
               precoVenda: p.precoVenda,
               estoque: p.estoque,
               unidade: p.unidade,
+              marca: p.marca,
+              codigoBarras: p.codigoBarras,
             }))}
             servicos={servicos.map((s) => ({
               id: s.id,
