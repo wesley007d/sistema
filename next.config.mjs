@@ -20,6 +20,10 @@ const securityHeaders = [
   },
 ];
 
+// A loja está em Brasília e o servidor da Hostinger roda em UTC: sem isto
+// "hoje", "início do dia" e o mês viravam 3 h antes (21h já era amanhã).
+process.env.TZ = "America/Sao_Paulo";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // não anuncia "X-Powered-By: Next.js" (facilita quem procura falha por versão)

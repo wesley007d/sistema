@@ -7,18 +7,9 @@ import { money, dateTime } from "@/lib/format";
 import { accountBalanceUntil, getDefaultCashAccount } from "@/lib/finance";
 import { criarMovimentoCaixa, transferir } from "../actions";
 import { CancelarMovimentoForm } from "./CancelarMovimentoForm";
+import { fimDoDia, hojeISO, inicioDoDia, mesAtualISO } from "@/lib/fuso";
 
 export const dynamic = "force-dynamic";
-
-function monthRange() {
-  const now = new Date();
-  const de = new Date(now.getFullYear(), now.getMonth(), 1);
-  const ate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  return {
-    de: de.toISOString().slice(0, 10),
-    ate: ate.toISOString().slice(0, 10),
-  };
-}
 
 export default async function CaixaPage({
   searchParams,
@@ -33,12 +24,12 @@ export default async function CaixaPage({
     orderBy: { createdAt: "asc" },
   });
   const sp = await searchParams;
-  const range = monthRange();
+  const range = mesAtualISO();
   const contaId = sp.conta && contas.some((c) => c.id === sp.conta) ? sp.conta : contas[0]?.id;
   const de = sp.de || range.de;
   const ate = sp.ate || range.ate;
-  const dtDe = new Date(de + "T00:00:00");
-  const dtAte = new Date(ate + "T23:59:59");
+  const dtDe = inicioDoDia(de);
+  const dtAte = fimDoDia(ate);
 
   const conta = contas.find((c) => c.id === contaId)!;
   const saldoInicial = await accountBalanceUntil(contaId, dtDe, db);
@@ -63,7 +54,7 @@ export default async function CaixaPage({
   const saidas = movs
     .filter((m) => !m.cancelado && m.tipo === "SAIDA")
     .reduce((s, m) => s + m.valor, 0);
-  const hojeInput = new Date().toISOString().slice(0, 10);
+  const hojeInput = hojeISO();
 
   return (
     <div>
@@ -180,7 +171,7 @@ export default async function CaixaPage({
           <tbody>
             <tr className="bg-background">
               <td className="td text-muted" colSpan={6}>
-                Saldo inicial em {de} — {conta.nome}
+                Saldo inicial em {de.split("-").reverse().join("/")} — {conta.nome}
               </td>
               <td className="td text-right font-medium">{money(saldoInicial)}</td>
               <td className="td"></td>

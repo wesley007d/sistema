@@ -5,6 +5,7 @@ import { resolvePeriod } from "@/lib/period";
 import { enviarEmail } from "@/lib/email";
 import { situacaoAssinatura } from "@/lib/assinatura";
 import { PLATAFORMA_COMPANY_ID } from "@/lib/auth";
+import { diaISO } from "@/lib/fuso";
 
 /**
  * Relatório do mês anterior por e-mail para os administradores de cada loja.
@@ -31,7 +32,7 @@ const MESES = [
 ];
 
 function ymd(d: Date) {
-  return d.toISOString().slice(0, 10);
+  return diaISO(d);
 }
 
 /** Mês anterior a `agora`: { ano, mes (0-11), de, ate, ref } */

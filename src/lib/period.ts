@@ -1,3 +1,4 @@
+import { diaISO } from "@/lib/fuso";
 export interface Period {
   de: Date;
   ate: Date;
@@ -33,8 +34,8 @@ export function resolvePeriod(sp: { de?: string; ate?: string; preset?: string }
     ate = endOfDay(new Date(now.getFullYear(), now.getMonth() + 1, 0));
   }
 
-  const deStr = de.toISOString().slice(0, 10);
-  const ateStr = ate.toISOString().slice(0, 10);
+  const deStr = diaISO(de);
+  const ateStr = diaISO(ate);
   const dias = Math.max(1, Math.round((ate.getTime() - de.getTime()) / 864e5));
   return {
     de,

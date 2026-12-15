@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { dataDoFormulario } from "@/lib/fuso";
 import { redirect } from "next/navigation";
 import {
   can,
@@ -87,7 +88,7 @@ export async function baixarTitulo(entryId: string, formData: FormData) {
     if (valor > saldo + 0.001)
       throw new Error(`Valor acima do saldo devedor (${saldo.toFixed(2)}).`);
 
-    const data = dataStr ? new Date(dataStr) : new Date();
+    const data = dataDoFormulario(dataStr);
     const settlement = await tx.settlement.create({
       data: {
         companyId: user.companyId,
@@ -178,7 +179,7 @@ export async function criarMovimentoCaixa(formData: FormData) {
       descricao,
       categoria: optStr(formData.get("categoria")),
       forma: optStr(formData.get("forma")),
-      data: dataStr ? new Date(dataStr) : new Date(),
+      data: dataDoFormulario(dataStr),
       origem: "MANUAL",
     },
   });
@@ -194,7 +195,7 @@ export async function transferir(formData: FormData) {
   if (!origemId || !destinoId || origemId === destinoId)
     throw new Error("Escolha contas de origem e destino diferentes.");
   if (valor <= 0) throw new Error("Informe um valor.");
-  const data = str(formData.get("data")) ? new Date(str(formData.get("data"))) : new Date();
+  const data = dataDoFormulario(str(formData.get("data")));
 
   await db.$transaction([
     db.cashTransaction.create({

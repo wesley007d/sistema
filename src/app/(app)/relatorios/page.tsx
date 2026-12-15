@@ -5,6 +5,7 @@ import { PeriodFilter } from "@/components/PeriodFilter";
 import { money, num } from "@/lib/format";
 import { resolvePeriod } from "@/lib/period";
 import { montarDre } from "@/lib/dre";
+import { diaISO } from "@/lib/fuso";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,7 @@ export default async function RelatoriosPainelPage({
   // faturamento por dia
   const dias = new Map<string, number>();
   for (const v of porDia) {
-    const k = (v.finalizadaEm ?? new Date()).toISOString().slice(0, 10);
+    const k = diaISO(v.finalizadaEm ?? new Date());
     dias.set(k, (dias.get(k) ?? 0) + v.total);
   }
   const serieDias = [...dias.entries()].sort().map(([k, v]) => ({ k, v }));

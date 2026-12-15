@@ -12,6 +12,8 @@ import type { Instrumentation } from "next";
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  // servidor em UTC, loja em Brasília (ver lib/fuso.ts)
+  process.env.TZ = "America/Sao_Paulo";
   if (process.env.NODE_ENV !== "production") return;
   const g = globalThis as unknown as { __bancoAcordado?: boolean };
   if (g.__bancoAcordado) return;

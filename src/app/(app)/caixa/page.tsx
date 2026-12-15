@@ -10,6 +10,7 @@ import { pixDaLoja } from "@/lib/pix-loja";
 import { abrirCaixa } from "./actions";
 import { FecharCaixaForm } from "./FecharCaixaForm";
 import { BotaoImprimirCupom, AutoImprimirCupom } from "@/components/ImprimirCupom";
+import { inicioDoDia } from "@/lib/fuso";
 
 export const dynamic = "force-dynamic";
 
@@ -118,8 +119,7 @@ export default async function CaixaPage({
   }
 
   // --- Modo lista: escolher venda a receber / reimprimir vendas do dia ---
-  const inicioDia = new Date();
-  inicioDia.setHours(0, 0, 0, 0);
+  const inicioDia = inicioDoDia();
 
   const [abertas, realizadas] = await Promise.all([
     db.sale.findMany({

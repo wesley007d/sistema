@@ -6,6 +6,7 @@ import { FinanceNav } from "@/components/FinanceNav";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { money, date, dateTime } from "@/lib/format";
+import { hojeISO } from "@/lib/fuso";
 import {
   baixarTitulo,
   cancelarTitulo,
@@ -40,7 +41,7 @@ export default async function TituloDetalhePage({
 
   const saldo = titulo.valor - titulo.valorPago;
   const aberto = titulo.status === "ABERTO" || titulo.status === "PARCIAL";
-  const hojeInput = new Date().toISOString().slice(0, 10);
+  const hojeInput = hojeISO();
 
   return (
     <div>

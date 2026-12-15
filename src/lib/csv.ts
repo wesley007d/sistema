@@ -42,7 +42,7 @@ export function csvResponse(nome: string, linhas: CsvCell[][]): Response {
 
 /** Sufixo de data pro nome do arquivo, ex. "2026-09-09". */
 export function hojeISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 }
 
 /** Arredonda pra 2 casas (valores em R$). */

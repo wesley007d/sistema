@@ -21,6 +21,7 @@ import { PaisagemAutoPecas } from "@/components/PaisagemAutoPecas";
 import { getOpenCashSession } from "@/lib/caixa";
 import { StatusBadge } from "./notas/StatusBadge";
 import { OSStatusBadge } from "./ordens-servico/OSStatusBadge";
+import { diaISO } from "@/lib/fuso";
 
 export const dynamic = "force-dynamic";
 
@@ -114,15 +115,15 @@ export default async function DashboardPage() {
   const dias: { k: string; vendas: number; os: number }[] = [];
   for (let i = 0; i < 14; i++) {
     const d = new Date(d14); d.setDate(d.getDate() + i);
-    dias.push({ k: d.toISOString().slice(0, 10), vendas: 0, os: 0 });
+    dias.push({ k: diaISO(d), vendas: 0, os: 0 });
   }
   const idx = new Map(dias.map((d, i) => [d.k, i]));
   for (const v of serie14Vendas) {
-    const i = idx.get((v.finalizadaEm ?? now).toISOString().slice(0, 10));
+    const i = idx.get(diaISO(v.finalizadaEm ?? now));
     if (i != null) dias[i].vendas += v.total;
   }
   for (const o of serie14OS) {
-    const i = idx.get((o.concluidaEm ?? now).toISOString().slice(0, 10));
+    const i = idx.get(diaISO(o.concluidaEm ?? now));
     if (i != null) dias[i].os += o.total;
   }
   const maxDia = Math.max(1, ...dias.map((d) => d.vendas + d.os));

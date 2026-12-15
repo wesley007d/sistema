@@ -7,6 +7,7 @@ import { Field, SelectField } from "@/components/Field";
 import { money, date } from "@/lib/format";
 import { getDefaultCashAccount } from "@/lib/finance";
 import { baixarTitulo, criarTitulo } from "../actions";
+import { hojeISO } from "@/lib/fuso";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,7 @@ export default async function TitulosPage({
     db.partner.findMany({ where: { ativo: true }, orderBy: { nome: "asc" } }),
   ]);
 
-  const hojeInput = new Date().toISOString().slice(0, 10);
+  const hojeInput = hojeISO();
   const totalSaldo = titulos
     .filter((t) => t.status === "ABERTO" || t.status === "PARCIAL")
     .reduce((s, t) => s + (t.valor - t.valorPago), 0);
