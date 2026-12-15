@@ -150,6 +150,12 @@ export function PDV({
   const [emitirNfe, setEmitirNfe] = useState(false);
   const [pagamentos, setPagamentos] = useState<Pay[]>([]);
   const buscaRef = useRef<HTMLInputElement>(null);
+  const listaRef = useRef<HTMLUListElement>(null);
+
+  // resultado novo: lista volta para o topo (o mais parecido fica à vista)
+  useEffect(() => {
+    if (listaRef.current) listaRef.current.scrollTop = 0;
+  }, [resultados]);
 
   // busca com debounce
   useEffect(() => {
@@ -363,7 +369,7 @@ export function PDV({
             className="input text-base"
           />
           {aberto && resultados.length > 0 && (
-            <ul className="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border border-border bg-surface shadow-lg">
+            <ul ref={listaRef} className="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border border-border bg-surface shadow-lg">
               {resultados.map((r) => (
                 <li key={`${r.kind}-${r.id}`}>
                   <button
