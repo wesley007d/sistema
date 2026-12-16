@@ -9,6 +9,7 @@ import { getDefaultCashAccount } from "@/lib/finance";
 import { baixarTitulo, criarTitulo } from "../actions";
 import { hojeISO } from "@/lib/fuso";
 import { LinhaLink } from "@/components/LinhaLink";
+import { BuscaAoDigitar } from "@/components/BuscaAoDigitar";
 
 export const dynamic = "force-dynamic";
 
@@ -22,13 +23,14 @@ const statusBadge: Record<string, string> = {
 export default async function TitulosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tipo?: string; status?: string; f?: string }>;
+  searchParams: Promise<{ tipo?: string; status?: string; f?: string; q?: string }>;
 }) {
   const { user, db } = await requireDb();
   // Sem `financeiro` completo (só `financeiro_caixa`): vê apenas recebíveis.
   const full = can(user, "financeiro");
   await getDefaultCashAccount(user.companyId, db);
-  const { tipo, status, f } = await searchParams;
+  const { tipo, status, f, q = "" } = await searchParams;
+  const termo = q.trim();
 
   const amanha = new Date();
   amanha.setHours(0, 0, 0, 0);
@@ -51,6 +53,24 @@ export default async function TitulosPage({
   if (f === "vencidos") {
     where.status = { in: ["ABERTO", "PARCIAL"] };
     where.vencimento = { lt: amanha };
+  }
+  // busca pelo cliente/fornecedor (nome, CPF, telefone), descrição ou nº da venda
+  if (termo) {
+    where.AND = termo
+      .split(/\s+/)
+      .slice(0, 6)
+      .map((p) => ({
+        OR: [
+          { partner: { nome: { contains: p, mode: "insensitive" as const } } },
+          { partner: { cpfCnpj: { contains: p } } },
+          { partner: { celular: { contains: p } } },
+          { partner: { telefone: { contains: p } } },
+          { descricao: { contains: p, mode: "insensitive" as const } },
+          ...(/^\d+$/.test(p) && Number(p) < 2_000_000_000
+            ? [{ sale: { numero: Number(p) } }]
+            : []),
+        ],
+      }));
   }
 
   const [titulos, contas, parceiros] = await Promise.all([
@@ -136,6 +156,10 @@ export default async function TitulosPage({
       </details>
       )}
 
+      <div className="mb-3">
+        <BuscaAoDigitar placeholder="Buscar pelo nome do cliente, CPF, telefone ou nº da venda…" />
+      </div>
+
       <div className="mb-4 flex flex-wrap gap-2">
         {filtros.map((ft) => {
           const currentQs = new URLSearchParams({
@@ -144,10 +168,14 @@ export default async function TitulosPage({
             ...(f ? { f } : {}),
           }).toString();
           const active = currentQs === ft.qs;
+          // trocar de filtro mantém o que foi digitado na busca
+          const qs = new URLSearchParams(ft.qs);
+          if (termo) qs.set("q", termo);
+          const href = qs.toString() ? `/financeiro/titulos?${qs}` : "/financeiro/titulos";
           return (
             <Link
               key={ft.label}
-              href={ft.qs ? `/financeiro/titulos?${ft.qs}` : "/financeiro/titulos"}
+              href={href}
               className={`badge border ${
                 active
                   ? "border-primary bg-primary/10 text-primary"
