@@ -169,13 +169,6 @@ export default async function CaixaPage({
             </tr>
           </thead>
           <tbody>
-            <tr className="bg-background">
-              <td className="td text-muted" colSpan={6}>
-                Saldo inicial em {de.split("-").reverse().join("/")} — {conta.nome}
-              </td>
-              <td className="td text-right font-medium">{money(saldoInicial)}</td>
-              <td className="td"></td>
-            </tr>
             {linhas.length === 0 && (
               <tr>
                 <td className="td text-muted" colSpan={8}>
@@ -183,7 +176,8 @@ export default async function CaixaPage({
                 </td>
               </tr>
             )}
-            {linhas.map(({ m, saldo }) => (
+            {/* mais recentes em cima; o saldo de cada linha segue calculado na ordem do tempo */}
+            {[...linhas].reverse().map(({ m, saldo }) => (
               <tr
                 key={m.id}
                 className={`hover:bg-background ${m.cancelado ? "opacity-50" : ""}`}
@@ -222,6 +216,13 @@ export default async function CaixaPage({
                 </td>
               </tr>
             ))}
+            <tr className="bg-background">
+              <td className="td text-muted" colSpan={6}>
+                Saldo inicial em {de.split("-").reverse().join("/")} — {conta.nome}
+              </td>
+              <td className="td text-right font-medium">{money(saldoInicial)}</td>
+              <td className="td"></td>
+            </tr>
           </tbody>
         </table>
       </div>
