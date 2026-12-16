@@ -1,16 +1,20 @@
 import { notFound } from "next/navigation";
 import { requireDb } from "@/lib/auth";
 import { FolhaOS } from "@/components/FolhaOS";
+import { PapelOS } from "./PapelOS";
 
 export const dynamic = "force-dynamic";
 
 export default async function ImprimirOSPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ print?: string }>;
 }) {
   const { user, db } = await requireDb();
   const { id } = await params;
+  const { print } = await searchParams;
   const [os, company] = await Promise.all([
     db.serviceOrder.findUnique({
       where: { id },
@@ -21,11 +25,11 @@ export default async function ImprimirOSPage({
   if (!os) notFound();
 
   return (
-    <>
-      <FolhaOS os={os} company={company} />
-      <p className="mt-6 text-center text-xs text-gray-500 print:hidden">
-        Ctrl+P para imprimir ou salvar em PDF.
-      </p>
-    </>
+    <div className="py-4 print:py-0">
+      <PapelOS autoPrint={print === "1"} />
+      <div id="folha-os">
+        <FolhaOS os={os} company={company} />
+      </div>
+    </div>
   );
 }
