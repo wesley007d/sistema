@@ -67,6 +67,8 @@ interface CartRow {
   quantidade: number;
   precoUnit: number;
   desconto: number;
+  /** desconto do item em % (o que o operador digita); `desconto` é o R$ calculado */
+  descPct?: number;
   estoque: number;
   localizacao?: string | null;
   marca?: string | null;
@@ -276,7 +278,24 @@ export function PDV({
   }
 
   const up = (i: number, patch: Partial<CartRow>) =>
-    setCart((c) => c.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+    setCart((c) =>
+      c.map((r, idx) => {
+        if (idx !== i) return r;
+        const n = { ...r, ...patch };
+        // desconto do item é em %: recalcula o R$ quando muda qtd, preço ou %
+        if (n.descPct !== undefined) {
+          const pct = Math.min(100, Math.max(0, n.descPct));
+          n.desconto =
+            Math.round((n.quantidade * n.precoUnit * (pct / 100) + Number.EPSILON) * 100) / 100;
+        }
+        return n;
+      }),
+    );
+  const pctDoItem = (r: CartRow) => {
+    if (r.descPct !== undefined) return r.descPct;
+    const bruto = r.quantidade * r.precoUnit;
+    return bruto > 0 && r.desconto > 0 ? Math.round((r.desconto / bruto) * 10000) / 100 : 0;
+  };
   const rm = (i: number) => setCart((c) => c.filter((_, idx) => idx !== i));
 
   const subtotal = useMemo(
@@ -467,7 +486,7 @@ export function PDV({
                 <th className="th">Produto</th>
                 <th className="th w-28 text-right">Qtd</th>
                 <th className="th w-32 text-right">Preço</th>
-                <th className="th w-28 text-right">Desc.</th>
+                <th className="th w-28 text-right">Desc. %</th>
                 <th className="th w-28 text-right">Total</th>
                 <th className="th w-8"></th>
               </tr>
@@ -624,18 +643,37 @@ export function PDV({
                     </td>
                     <td className="td text-right">
                       {recebendo || soPreVenda || (r.semDesconto && !podeAlterarPreco) ? (
-                        money(r.desconto)
+                        r.desconto > 0 ? (
+                          <span>
+                            {pctDoItem(r).toLocaleString("pt-BR")}%
+                            <span className="block text-xs text-muted">- {money(r.desconto)}</span>
+                          </span>
+                        ) : (
+                          money(0)
+                        )
                       ) : (
-                        <input
-                          type="number"
-                          step="0.01"
-                          placeholder="0"
-                          className="input-num"
-                          value={r.desconto || ""}
-                          onChange={(e) =>
-                            up(i, { desconto: Number(e.target.value) || 0 })
-                          }
-                        />
+                        <div>
+                          <div className="relative">
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              max="100"
+                              placeholder="0"
+                              className="input-num pr-6"
+                              value={pctDoItem(r) || ""}
+                              onChange={(e) =>
+                                up(i, { descPct: Number(e.target.value) || 0 })
+                              }
+                            />
+                            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted">
+                              %
+                            </span>
+                          </div>
+                          {r.desconto > 0 && (
+                            <span className="block text-xs text-muted">- {money(r.desconto)}</span>
+                          )}
+                        </div>
                       )}
                     </td>
                     <td className="td text-right font-medium">{money(linha)}</td>
