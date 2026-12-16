@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Field } from "@/components/Field";
 import { SubmitButton } from "@/components/SubmitButton";
 import { createServiceOrder } from "../actions";
+import { EscolherCliente } from "@/components/EscolherCliente";
 
 export const dynamic = "force-dynamic";
 
@@ -25,14 +26,17 @@ export default async function NovaOSPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label">Cliente</label>
-              <select name="partnerId" className="input" defaultValue="">
-                <option value="">— Selecionar depois —</option>
-                {clientes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                  </option>
-                ))}
-              </select>
+              <EscolherCliente
+                clientes={clientes.map((c) => ({
+                id: c.id,
+                nome: c.nome,
+                nomeFantasia: c.nomeFantasia,
+                cpfCnpj: c.cpfCnpj,
+                celular: c.celular,
+                telefone: c.telefone,
+              }))}
+                vazio="Pode deixar em branco e escolher depois."
+              />
             </div>
             <Field label="Técnico responsável" name="tecnico" />
             <Field label="KM de entrada" name="kmEntrada" type="number" />

@@ -7,6 +7,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { money, num } from "@/lib/format";
 import { deleteProducts } from "./actions";
 import { SelecionarTodos } from "./SelecionarTodos";
+import { BuscaAoDigitar } from "@/components/BuscaAoDigitar";
 
 export const dynamic = "force-dynamic";
 
@@ -71,14 +72,8 @@ export default async function ProdutosPage({
         }
       />
 
-      <form className="mb-4 flex flex-wrap items-center gap-3">
-        {verInativos && <input type="hidden" name="inativos" value="1" />}
-        <input
-          name="q"
-          defaultValue={termo}
-          placeholder="Buscar por nome, SKU, código de barras ou marca…"
-          className="input max-w-md"
-        />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <BuscaAoDigitar placeholder="Buscar por nome, SKU, código de barras ou marca…" />
         {verInativos ? (
           <Link href="/produtos" className="text-sm text-primary">
             ← voltar aos produtos ativos
@@ -90,7 +85,7 @@ export default async function ProdutosPage({
             </Link>
           )
         )}
-      </form>
+      </div>
       {verInativos && (
         <p className="mb-4 text-sm text-muted">
           Produtos inativos já foram usados em venda, OS ou nota — por isso não são apagados,

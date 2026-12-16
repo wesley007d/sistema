@@ -9,6 +9,7 @@ import { OSStatusBadge, OS_FLUXO } from "../OSStatusBadge";
 import { StatusBadge } from "../../notas/StatusBadge";
 import { OSEditor } from "./OSEditor";
 import { CancelarOSForm } from "./CancelarOSForm";
+import { EscolherCliente } from "@/components/EscolherCliente";
 import { linkWhatsapp, numeroWhatsapp } from "@/lib/whatsapp-orcamento";
 import { FolhaOS } from "@/components/FolhaOS";
 import { EnviarImagemWhatsapp } from "@/components/EnviarImagemWhatsapp";
@@ -165,18 +166,17 @@ export default async function OSDetalhePage({
           >
             <div className="min-w-64 flex-1">
               <label className="label">Cliente da OS</label>
-              <select
-                name="partnerId"
-                className="input"
-                defaultValue={os.partnerId ?? ""}
-              >
-                <option value="">— nenhum —</option>
-                {clientes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                  </option>
-                ))}
-              </select>
+              <EscolherCliente
+                inicial={os.partnerId}
+                clientes={clientes.map((c) => ({
+                id: c.id,
+                nome: c.nome,
+                nomeFantasia: c.nomeFantasia,
+                cpfCnpj: c.cpfCnpj,
+                celular: c.celular,
+                telefone: c.telefone,
+              }))}
+              />
             </div>
             <SubmitButton className="btn-ghost">Definir cliente</SubmitButton>
             <Link href="/parceiros/novo" className="text-xs text-primary">

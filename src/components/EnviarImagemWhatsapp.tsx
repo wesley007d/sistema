@@ -3,7 +3,9 @@
 import { useState } from "react";
 
 /**
- * Transforma um pedaço da página (ex.: a folha da OS) em imagem PNG e manda
+ * Transforma um pedaço da página (folha da OS) ou o cupom de uma venda/
+ * orçamento (`cupomVendaId`: busca a página do cupom, igual à impressão) em
+ * imagem PNG e manda
  * pelo WhatsApp como foto:
  *  - celular: abre o "compartilhar" do aparelho com a imagem (escolhe WhatsApp);
  *  - computador: copia a imagem e abre a conversa do cliente — é só Ctrl+V.
@@ -11,11 +13,13 @@ import { useState } from "react";
  */
 export function EnviarImagemWhatsapp({
   alvoId,
+  cupomVendaId,
   nomeArquivo,
   linkConversa,
   className = "btn-primary",
 }: {
-  alvoId: string;
+  alvoId?: string;
+  cupomVendaId?: string;
   nomeArquivo: string;
   linkConversa: string;
   className?: string;
@@ -23,17 +27,28 @@ export function EnviarImagemWhatsapp({
   const [estado, setEstado] = useState<"" | "gerando" | "copiada" | "baixada" | "erro">("");
 
   async function gerar(): Promise<Blob> {
-    const el = document.getElementById(alvoId);
-    if (!el) throw new Error("folha não encontrada");
     const { toBlob } = await import("html-to-image");
-    const blob = await toBlob(el, {
-      pixelRatio: 2,
-      backgroundColor: "#ffffff",
-      cacheBust: true,
-      skipFonts: true,
-    });
-    if (!blob) throw new Error("falha ao gerar imagem");
-    return blob;
+    let el: HTMLElement | null = alvoId ? document.getElementById(alvoId) : null;
+    let limpar = () => {};
+    if (!el && cupomVendaId) {
+      el = await montarCupom(cupomVendaId);
+      const caixa = el.parentElement!;
+      limpar = () => caixa.remove();
+    }
+    if (!el) throw new Error("folha não encontrada");
+    try {
+      const blob = await toBlob(el, {
+        // cupom é estreito: mais resolução para ler bem no celular
+        pixelRatio: cupomVendaId ? 3 : 2,
+        backgroundColor: "#ffffff",
+        cacheBust: true,
+        skipFonts: true,
+      });
+      if (!blob) throw new Error("falha ao gerar imagem");
+      return blob;
+    } finally {
+      limpar();
+    }
   }
 
   async function enviar() {
@@ -85,7 +100,7 @@ export function EnviarImagemWhatsapp({
         <div className="fixed left-1/2 top-24 z-50 w-96 max-w-[90vw] -translate-x-1/2 rounded-lg border-2 border-primary bg-surface p-4 text-sm shadow-2xl">
           {estado === "copiada" && (
             <p>
-              <b>A foto da OS foi copiada.</b> Vá na conversa do cliente que abriu
+              <b>A foto foi copiada.</b> Vá na conversa do cliente que abriu
               no WhatsApp, clique na caixa de mensagem, aperte <b>Ctrl+V</b> (a foto
               aparece) e depois <b>Enter</b>.
             </p>
@@ -104,4 +119,32 @@ export function EnviarImagemWhatsapp({
       )}
     </div>
   );
+}
+
+/** Busca o cupom (mesma página da impressão) e põe fora da tela para virar foto. */
+async function montarCupom(vendaId: string): Promise<HTMLElement> {
+  const res = await fetch(`/vendas/${vendaId}/cupom`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+  const cupom = doc.getElementById("cupom");
+  if (!cupom) throw new Error("cupom não encontrado");
+  const caixa = document.createElement("div");
+  caixa.style.cssText = "position:fixed;left:-10000px;top:0;";
+  caixa.innerHTML = cupom.outerHTML;
+  const el = caixa.firstElementChild as HTMLElement;
+  el.removeAttribute("id");
+  el.style.width = "360px";
+  el.style.maxWidth = "none";
+  document.body.append(caixa);
+  await Promise.all(
+    Array.from(el.querySelectorAll("img")).map((i) =>
+      i.complete
+        ? null
+        : new Promise((r) => {
+            i.addEventListener("load", r, { once: true });
+            i.addEventListener("error", r, { once: true });
+          }),
+    ),
+  );
+  return el;
 }

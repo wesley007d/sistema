@@ -1,31 +1,36 @@
-import {
-  linkWhatsapp,
-  mensagemOrcamento,
-  numeroWhatsapp,
-} from "@/lib/whatsapp-orcamento";
+import { linkWhatsapp, numeroWhatsapp } from "@/lib/whatsapp-orcamento";
+import { EnviarImagemWhatsapp } from "@/components/EnviarImagemWhatsapp";
 
 type Props = {
-  orcamento: Parameters<typeof mensagemOrcamento>[0];
+  vendaId: string;
+  numero: number;
+  clienteNome?: string | null;
   telefones: (string | null | undefined)[];
   className?: string;
 };
 
-/** Abre o WhatsApp com o orçamento escrito; sem telefone, escolhe o contato lá. */
-export function BotaoWhatsappOrcamento({ orcamento, telefones, className }: Props) {
-  const numero = numeroWhatsapp(...telefones);
+/**
+ * Manda o orçamento pelo WhatsApp como FOTO do cupom (igual à impressão).
+ * Celular/Windows: abre o Compartilhar com a foto; senão copia a foto e abre a
+ * conversa do cliente (Ctrl+V).
+ */
+export function BotaoWhatsappOrcamento({
+  vendaId,
+  numero,
+  clienteNome,
+  telefones,
+  className,
+}: Props) {
+  const nome = clienteNome?.trim();
+  const primeiroNome =
+    nome && nome.toLowerCase() !== "consumidor" ? nome.split(/\s+/)[0] : null;
+  const texto = `${primeiroNome ? `Olá, ${primeiroNome}! ` : ""}Segue o seu orçamento nº ${numero}.`;
   return (
-    <a
-      href={linkWhatsapp(mensagemOrcamento(orcamento), numero)}
-      target="_blank"
-      rel="noopener noreferrer"
+    <EnviarImagemWhatsapp
+      cupomVendaId={vendaId}
+      nomeArquivo={`Orcamento-${numero}.png`}
+      linkConversa={linkWhatsapp(texto, numeroWhatsapp(...telefones))}
       className={className ?? "btn-ghost"}
-      title={
-        numero
-          ? "Enviar o orçamento pelo WhatsApp do cliente"
-          : "Cliente sem celular no cadastro: escolha o contato no WhatsApp"
-      }
-    >
-      WhatsApp
-    </a>
+    />
   );
 }

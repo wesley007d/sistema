@@ -17,8 +17,7 @@ function motivoDe(obs: string | null) {
 export default async function OrcamentosPage() {
   const { user, db } = await requireDb();
   const ehAdmin = user.role === "ADMIN";
-  const [orcamentos, empresa] = await Promise.all([
-    db.sale.findMany({
+  const orcamentos = await db.sale.findMany({
       where: { status: { in: ["ORCAMENTO", "ORCAMENTO_CANCELADO"] } },
       include: {
         partner: true,
@@ -37,21 +36,7 @@ export default async function OrcamentosPage() {
       },
       orderBy: { numero: "desc" },
       take: 200,
-    }),
-    db.company.findUnique({
-      where: { id: user.companyId },
-      select: {
-            nomeFantasia: true,
-            razaoSocial: true,
-            telefone: true,
-            logradouro: true,
-            numero: true,
-            bairro: true,
-            municipio: true,
-            uf: true,
-          },
-    }),
-  ]);
+    });
 
   return (
     <div>
@@ -116,12 +101,10 @@ export default async function OrcamentosPage() {
                     />
                     <BotaoWhatsappOrcamento
                       className="btn-ghost px-2 py-1 text-xs"
+                      vendaId={o.id}
+                      numero={o.numero}
+                      clienteNome={o.partner?.nome}
                       telefones={[o.partner?.celular, o.partner?.telefone]}
-                      orcamento={{
-                        ...o,
-                        clienteNome: o.partner?.nome,
-                        empresa,
-                      }}
                     />
                     <Link
                       href={`/vendas/pdv?orcamento=${o.id}`}

@@ -37,22 +37,6 @@ export default async function VendaDetalhePage({
     },
   });
   if (!venda) notFound();
-  const empresa =
-    venda.status === "ORCAMENTO"
-      ? await db.company.findUnique({
-          where: { id: user.companyId },
-          select: {
-            nomeFantasia: true,
-            razaoSocial: true,
-            telefone: true,
-            logradouro: true,
-            numero: true,
-            bairro: true,
-            municipio: true,
-            uf: true,
-          },
-        })
-      : null;
 
   const ehOrcamento = venda.status === "ORCAMENTO";
   const orcDescartado = venda.status === "ORCAMENTO_CANCELADO";
@@ -83,12 +67,10 @@ export default async function VendaDetalhePage({
               <>
                 <BotaoImprimirCupom vendaId={venda.id} className="btn-ghost" />
                 <BotaoWhatsappOrcamento
+                  vendaId={venda.id}
+                  numero={venda.numero}
+                  clienteNome={venda.partner?.nome}
                   telefones={[venda.partner?.celular, venda.partner?.telefone]}
-                  orcamento={{
-                    ...venda,
-                    clienteNome: venda.partner?.nome,
-                    empresa,
-                  }}
                 />
                 <Link href={`/vendas/pdv?orcamento=${id}`} className="btn-ghost">
                   Editar orçamento
