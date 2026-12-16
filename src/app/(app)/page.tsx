@@ -99,6 +99,24 @@ export default async function DashboardPage() {
       take: 5,
     }),
   ]);
+  // Crediário em aberto: títulos a receber de vendas pagas (em parte) no crediário
+  const verCrediario = verFin || can(user, "financeiro_caixa");
+  const crediarios = verCrediario
+    ? await db.financialEntry.findMany({
+        where: {
+          tipo: "RECEBER",
+          status: { in: ["ABERTO", "PARCIAL"] },
+          sale: { payments: { some: { forma: "CREDIARIO" } } },
+        },
+        select: { valor: true, valorPago: true, vencimento: true, partnerId: true },
+      })
+    : [];
+  const crediarioTotal = crediarios.reduce((s, c) => s + (c.valor - c.valorPago), 0);
+  const crediarioVencido = crediarios
+    .filter((c) => c.vencimento < inicioDia)
+    .reduce((s, c) => s + (c.valor - c.valorPago), 0);
+  const crediarioClientes = new Set(crediarios.map((c) => c.partnerId ?? "sem-cliente")).size;
+
   const prodsMaisVendidos = await db.product.findMany({
     where: { id: { in: maisVendidos.map((m) => m.productId as string) } },
     select: { id: true, nome: true, sku: true, unidade: true, imagemUrl: true },
@@ -131,6 +149,12 @@ export default async function DashboardPage() {
   const alertas = [
     verNotas && notasPendentes > 0 && { txt: `${notasPendentes} nota(s) em rascunho ou rejeitada(s)`, href: "/notas" },
     verOS && osAbertas > 0 && { txt: `${osAbertas} OS em aberto (orçamento / execução)`, href: "/ordens-servico" },
+    verCrediario && crediarios.length > 0 && {
+      txt:
+        `${crediarioClientes} cliente(s) devendo no crediário: ${money(crediarioTotal)}` +
+        (crediarioVencido > 0.001 ? ` (${money(crediarioVencido)} já vencido)` : ""),
+      href: "/financeiro/titulos?f=crediario",
+    },
     verFin && recebVencido > 0 && { txt: `${money(recebVencido)} a receber vencido`, href: "/financeiro/titulos?f=vencidos" },
     verFin && pagarVencido > 0 && { txt: `${money(pagarVencido)} a pagar vencido`, href: "/financeiro/titulos?f=vencidos" },
     verProdutos && semEstoque > 0 && { txt: `${semEstoque} produto(s) sem estoque`, href: "/produtos" },

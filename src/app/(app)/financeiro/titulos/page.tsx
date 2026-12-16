@@ -41,6 +41,12 @@ export default async function TitulosPage({
   else if (status) where.status = status;
   // "A receber" / "A pagar" = só o que ainda falta acertar (sem pagos/cancelados)
   else if (tipo && !f) where.status = { in: ["ABERTO", "PARCIAL"] };
+  if (f === "crediario") {
+    // clientes devendo no crediário (venda com pagamento em crediário, ainda em aberto)
+    where.tipo = "RECEBER";
+    where.status = { in: ["ABERTO", "PARCIAL"] };
+    where.sale = { payments: { some: { forma: "CREDIARIO" } } };
+  }
   if (f === "vencidos") {
     where.status = { in: ["ABERTO", "PARCIAL"] };
     where.vencimento = { lt: amanha };
@@ -68,12 +74,14 @@ export default async function TitulosPage({
         { label: "Todos", qs: "" },
         { label: "A receber", qs: "tipo=RECEBER" },
         { label: "A pagar", qs: "tipo=PAGAR" },
+        { label: "Crediário", qs: "f=crediario" },
         { label: "Em aberto", qs: "status=ABERTO" },
         { label: "Vencidos", qs: "f=vencidos" },
         { label: "Pagos", qs: "status=PAGO" },
       ]
     : [
         { label: "Todos", qs: "" },
+        { label: "Crediário", qs: "f=crediario" },
         { label: "Em aberto", qs: "status=ABERTO" },
         { label: "Vencidos", qs: "f=vencidos" },
         { label: "Pagos", qs: "status=PAGO" },
