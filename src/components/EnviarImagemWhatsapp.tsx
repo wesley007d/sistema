@@ -79,7 +79,7 @@ export function EnviarImagemWhatsapp({
   return (
     <div className="relative inline-flex flex-col items-end">
       <button type="button" onClick={enviar} disabled={estado === "gerando"} className={className}>
-        {estado === "gerando" ? "Gerando imagem…" : "WhatsApp (imagem)"}
+        {estado === "gerando" ? "Gerando imagem…" : "WhatsApp"}
       </button>
       {estado && estado !== "gerando" && (
         <div className="fixed left-1/2 top-24 z-50 w-96 max-w-[90vw] -translate-x-1/2 rounded-lg border-2 border-primary bg-surface p-4 text-sm shadow-2xl">

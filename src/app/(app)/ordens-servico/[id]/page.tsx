@@ -10,9 +10,6 @@ import { StatusBadge } from "../../notas/StatusBadge";
 import { OSEditor } from "./OSEditor";
 import { CancelarOSForm } from "./CancelarOSForm";
 import { linkWhatsapp, numeroWhatsapp } from "@/lib/whatsapp-orcamento";
-import { mensagemOS } from "@/lib/whatsapp-os";
-import { siteBase, tokenOS } from "@/lib/link-os";
-import { headers } from "next/headers";
 import { FolhaOS } from "@/components/FolhaOS";
 import { EnviarImagemWhatsapp } from "@/components/EnviarImagemWhatsapp";
 import {
@@ -55,11 +52,6 @@ export default async function OSDetalhePage({
     where: { id: user.companyId },
   });
   const numeroCliente = numeroWhatsapp(os.partner?.celular, os.partner?.telefone);
-  // link público que abre a OS igual à impressão (sem login)
-  const linkOS = `${siteBase(await headers())}/os/${tokenOS(os.companyId, os.id)}`;
-  const veiculoTexto = os.vehicle
-    ? [os.vehicle.marca, os.vehicle.modelo, os.vehicle.placa].filter(Boolean).join(" ")
-    : null;
   const tituloOS = os.status === "ORCAMENTO" ? "o seu orçamento" : "a sua ordem de serviço";
   const primeiroNome = os.partner?.nome?.trim().split(/\s+/)[0];
   // texto que já fica escrito na conversa (no jeito Ctrl+V)
@@ -123,31 +115,6 @@ export default async function OSDetalhePage({
               nomeArquivo={`OS-${os.numero}.png`}
               linkConversa={linkWhatsapp(textoImagem, numeroCliente)}
             />
-            <a
-              href={linkWhatsapp(
-                mensagemOS({
-                  numero: os.numero,
-                  status: os.status,
-                  total: os.total,
-                  clienteNome: os.partner?.nome,
-                  veiculo: veiculoTexto,
-                  loja: empresa?.nomeFantasia || empresa?.razaoSocial,
-                  telefoneLoja: empresa?.telefone,
-                  link: linkOS,
-                }),
-                numeroCliente,
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-ghost"
-              title={
-                numeroCliente
-                  ? "Enviar o link da OS pelo WhatsApp do cliente"
-                  : "Cliente sem celular no cadastro: escolha o contato no WhatsApp"
-              }
-            >
-              WhatsApp (link)
-            </a>
             {proximas.map((t) => (
               <form key={t.to} action={setOSStatus.bind(null, id, t.to)}>
                 <SubmitButton
