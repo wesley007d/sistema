@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buscaPorPalavras } from "@/lib/busca";
+import { buscaPorPalavras, relevancia } from "@/lib/busca";
 import { can, requireDb } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { CatalogoTabs } from "@/components/CatalogoTabs";
@@ -22,7 +22,7 @@ export default async function ProdutosPage({
   // por isso os inativos ficam escondidos, com um link para vê-los
   const verInativos = inativos === "1";
 
-  const [produtos, totalInativos] = await Promise.all([
+  const [encontrados, totalInativos] = await Promise.all([
     db.product.findMany({
       where: {
         ativo: !verInativos,
@@ -36,6 +36,18 @@ export default async function ProdutosPage({
     }),
     db.product.count({ where: { ativo: false } }),
   ]);
+
+  // com busca, o mais parecido vem primeiro (mesma regra do PDV e da OS);
+  // sem busca, segue em ordem alfabética
+  const produtos = termo
+    ? encontrados
+        .map((p) => ({
+          p,
+          nota: relevancia(termo, { nome: p.nome, codigos: [p.sku, p.codigoBarras] }),
+        }))
+        .sort((a, b) => b.nota - a.nota || a.p.nome.localeCompare(b.p.nome, "pt-BR"))
+        .map((x) => x.p)
+    : encontrados;
 
   const podeExcluir = user.role === "ADMIN" && can(user, "produtos");
 
