@@ -7,6 +7,7 @@ import { BotaoWhatsappOrcamento } from "@/components/WhatsappOrcamento";
 import { money, dateTime } from "@/lib/format";
 import { DescartarOrcamentoForm } from "../DescartarOrcamentoForm";
 import { enviarOrcamentoAoCaixa, excluirOrcamento } from "../actions";
+import { LinhaLink } from "@/components/LinhaLink";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +59,9 @@ export default async function OrcamentosPage() {
         {orcamentos.map((o) => {
           const descartado = o.status === "ORCAMENTO_CANCELADO";
           return (
-            <div
+            <LinhaLink
+              as="div"
+              href={`/vendas/${o.id}`}
               key={o.id}
               className={`flex flex-wrap items-start gap-4 p-4 ${
                 descartado ? "opacity-70" : ""
@@ -134,7 +137,7 @@ export default async function OrcamentosPage() {
                   </form>
                 )}
               </div>
-            </div>
+            </LinhaLink>
           );
         })}
       </div>

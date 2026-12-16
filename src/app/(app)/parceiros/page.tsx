@@ -3,6 +3,7 @@ import { buscaPorPalavras } from "@/lib/busca";
 import { requireDb } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { formatCpfCnpj } from "@/lib/format";
+import { LinhaLink } from "@/components/LinhaLink";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,7 @@ export default async function ParceirosPage({
               </tr>
             )}
             {parceiros.map((p) => (
-              <tr key={p.id} className="hover:bg-background">
+              <LinhaLink key={p.id} href={`/parceiros/${p.id}`} className="hover:bg-background">
                 <td className="td">
                   <Link
                     href={`/parceiros/${p.id}`}
@@ -98,7 +99,7 @@ export default async function ParceirosPage({
                     editar
                   </Link>
                 </td>
-              </tr>
+              </LinhaLink>
             ))}
           </tbody>
         </table>

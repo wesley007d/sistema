@@ -11,6 +11,7 @@ import { abrirCaixa } from "./actions";
 import { FecharCaixaForm } from "./FecharCaixaForm";
 import { BotaoImprimirCupom, AutoImprimirCupom } from "@/components/ImprimirCupom";
 import { inicioDoDia } from "@/lib/fuso";
+import { LinhaLink } from "@/components/LinhaLink";
 
 export const dynamic = "force-dynamic";
 
@@ -260,9 +261,11 @@ export default async function CaixaPage({
             </p>
           )}
           {realizadas.map((v) => (
-            <div
+            <LinhaLink
+              as="div"
+              href={`/vendas/${v.id}`}
               key={v.id}
-              className="flex items-center justify-between gap-3 p-3 text-sm"
+              className="flex items-center justify-between gap-3 p-3 text-sm hover:bg-background"
             >
               <span className="text-muted">
                 nº <b className="text-foreground">{v.numero}</b> ·{" "}
@@ -276,7 +279,7 @@ export default async function CaixaPage({
                   className="btn-ghost px-3 py-1 text-xs"
                 />
               </span>
-            </div>
+            </LinhaLink>
           ))}
         </div>
       </section>

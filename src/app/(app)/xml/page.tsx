@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { SubmitButton } from "@/components/SubmitButton";
 import { money, date, num } from "@/lib/format";
 import { importXml } from "./actions";
+import { LinhaLink } from "@/components/LinhaLink";
 
 export const dynamic = "force-dynamic";
 
@@ -174,7 +175,7 @@ export default async function XmlPage({
               }
               const { d } = l;
               return (
-              <tr key={d.id} className="hover:bg-background">
+              <LinhaLink key={d.id} href={`/xml/${d.id}`} className="hover:bg-background">
                 <td className="td">
                   <Link
                     href={`/xml/${d.id}`}
@@ -201,7 +202,7 @@ export default async function XmlPage({
                     {d.status.toLowerCase()}
                   </span>
                 </td>
-              </tr>
+              </LinhaLink>
               );
             })}
           </tbody>

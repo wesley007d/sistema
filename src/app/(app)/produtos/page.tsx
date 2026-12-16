@@ -8,6 +8,7 @@ import { money, num } from "@/lib/format";
 import { deleteProducts } from "./actions";
 import { SelecionarTodos } from "./SelecionarTodos";
 import { BuscaAoDigitar } from "@/components/BuscaAoDigitar";
+import { LinhaLink } from "@/components/LinhaLink";
 
 export const dynamic = "force-dynamic";
 
@@ -138,7 +139,7 @@ export default async function ProdutosPage({
             {produtos.map((p) => {
               const baixo = p.estoque <= p.estoqueMinimo;
               return (
-                <tr key={p.id} className="hover:bg-background">
+                <LinhaLink key={p.id} href={`/produtos/${p.id}`} className="hover:bg-background">
                   {podeExcluir && (
                     <td className="td">
                       <input
@@ -203,7 +204,7 @@ export default async function ProdutosPage({
                       🏷️ etiqueta
                     </Link>
                   </td>
-                </tr>
+                </LinhaLink>
               );
             })}
           </tbody>

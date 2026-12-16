@@ -105,6 +105,11 @@ body {
   min-width: 4.5rem;
 }
 
+/* campo numérico de tabela, centralizado embaixo do título da coluna */
+@utility input-cel {
+  @apply input w-full px-2 text-center tabular-nums;
+}
+
 @utility label {
   @apply mb-1 block text-xs font-medium text-muted;
 }

@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { money, dateTime } from "@/lib/format";
 import { LIMITE_DESCONTO_VENDEDOR } from "@/lib/aprovacao";
 import { AprovacaoDescontoForm } from "./AprovacaoDescontoForm";
+import { LinhaLink } from "@/components/LinhaLink";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,9 @@ export default async function AprovacoesPage() {
           const pct =
             v.subtotal > 0 ? (v.desconto / v.subtotal) * 100 : 0;
           return (
-            <div
+            <LinhaLink
+              as="div"
+              href={`/vendas/${v.id}`}
               key={v.id}
               className={`flex flex-wrap items-start gap-4 p-4 ${
                 negada ? "opacity-70" : ""
@@ -82,7 +85,7 @@ export default async function AprovacoesPage() {
               </div>
 
               {!negada && <AprovacaoDescontoForm id={v.id} />}
-            </div>
+            </LinhaLink>
           );
         })}
       </div>

@@ -8,6 +8,7 @@ import { money, date } from "@/lib/format";
 import { getDefaultCashAccount } from "@/lib/finance";
 import { baixarTitulo, criarTitulo } from "../actions";
 import { hojeISO } from "@/lib/fuso";
+import { LinhaLink } from "@/components/LinhaLink";
 
 export const dynamic = "force-dynamic";
 
@@ -173,7 +174,7 @@ export default async function TitulosPage({
           const aberto = t.status === "ABERTO" || t.status === "PARCIAL";
           const vencido = aberto && t.vencimento < amanha;
           return (
-            <div key={t.id} className="p-4">
+            <LinhaLink as="div" key={t.id} href={`/financeiro/titulos/${t.id}`} className="p-4 hover:bg-background">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span
@@ -258,7 +259,7 @@ export default async function TitulosPage({
                   </form>
                 </details>
               )}
-            </div>
+            </LinhaLink>
           );
         })}
       </div>

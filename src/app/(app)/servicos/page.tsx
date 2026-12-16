@@ -3,6 +3,7 @@ import { requireDb } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { CatalogoTabs } from "@/components/CatalogoTabs";
 import { money } from "@/lib/format";
+import { LinhaLink } from "@/components/LinhaLink";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export default async function ServicosPage() {
               </tr>
             )}
             {servicos.map((s) => (
-              <tr key={s.id} className="hover:bg-background">
+              <LinhaLink key={s.id} href={`/servicos/${s.id}`} className="hover:bg-background">
                 <td className="td font-mono text-xs">{s.codigo}</td>
                 <td className="td">
                   <Link
@@ -64,7 +65,7 @@ export default async function ServicosPage() {
                     editar
                   </Link>
                 </td>
-              </tr>
+              </LinhaLink>
             ))}
           </tbody>
         </table>

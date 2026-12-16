@@ -484,10 +484,10 @@ export function PDV({
             <thead>
               <tr>
                 <th className="th">Produto</th>
-                <th className="th w-28 text-right">Qtd</th>
-                <th className="th w-32 text-right">Preço</th>
-                <th className="th w-28 text-right">Desc. %</th>
-                <th className="th w-28 text-right">Total</th>
+                <th className="th w-24 text-center">Qtd</th>
+                <th className="th w-32 text-center">Preço</th>
+                <th className="th w-28 text-center">Desc. %</th>
+                <th className="th w-32 text-center">Total</th>
                 <th className="th w-8"></th>
               </tr>
             </thead>
@@ -605,7 +605,7 @@ export function PDV({
                         </div>
                       </div>
                     </td>
-                    <td className="td text-right">
+                    <td className="td text-center">
                       {recebendo ? (
                         r.quantidade
                       ) : (
@@ -614,7 +614,7 @@ export function PDV({
                           step="1"
                           min="1"
                           inputMode="numeric"
-                          className="input-num"
+                          className="input-cel"
                           value={r.quantidade}
                           onChange={(e) => {
                             const n = Number(e.target.value);
@@ -626,14 +626,14 @@ export function PDV({
                         />
                       )}
                     </td>
-                    <td className="td text-right">
+                    <td className="td text-center">
                       {!precoEditavel ? (
                         money(r.precoUnit)
                       ) : (
                         <input
                           type="number"
                           step="0.01"
-                          className="input-num"
+                          className="input-cel"
                           value={r.precoUnit}
                           onChange={(e) =>
                             up(i, { precoUnit: Number(e.target.value) })
@@ -641,7 +641,7 @@ export function PDV({
                         />
                       )}
                     </td>
-                    <td className="td text-right">
+                    <td className="td text-center">
                       {recebendo || soPreVenda || (r.semDesconto && !podeAlterarPreco) ? (
                         r.desconto > 0 ? (
                           <span>
@@ -652,7 +652,7 @@ export function PDV({
                           money(0)
                         )
                       ) : (
-                        <div>
+                        <div className="relative">
                           <div className="relative">
                             <input
                               type="number"
@@ -660,7 +660,7 @@ export function PDV({
                               min="0"
                               max="100"
                               placeholder="0"
-                              className="input-num pr-6"
+                              className="input-cel px-6"
                               value={pctDoItem(r) || ""}
                               onChange={(e) =>
                                 up(i, { descPct: Number(e.target.value) || 0 })
@@ -671,12 +671,15 @@ export function PDV({
                             </span>
                           </div>
                           {r.desconto > 0 && (
-                            <span className="block text-xs text-muted">- {money(r.desconto)}</span>
+                            // fica embaixo sem empurrar a caixa (mantém a linha alinhada)
+                            <span className="absolute inset-x-0 top-full mt-0.5 whitespace-nowrap text-center text-[11px] text-muted">
+                              - {money(r.desconto)}
+                            </span>
                           )}
                         </div>
                       )}
                     </td>
-                    <td className="td text-right font-medium">{money(linha)}</td>
+                    <td className="td whitespace-nowrap text-center font-medium">{money(linha)}</td>
                     <td className="td">
                       {!recebendo && (
                         <button

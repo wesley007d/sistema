@@ -3,6 +3,7 @@ import { can, requireDb } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { money, dateTime } from "@/lib/format";
 import { enviarOrcamentoAoCaixa } from "./actions";
+import { LinhaLink } from "@/components/LinhaLink";
 
 export const dynamic = "force-dynamic";
 
@@ -234,7 +235,7 @@ export default async function VendasPage({
               </tr>
             )}
             {vendas.map((v) => (
-              <tr key={v.id} className="hover:bg-background">
+              <LinhaLink key={v.id} href={`/vendas/${v.id}`} className="hover:bg-background">
                 <td className="td">
                   <Link
                     href={`/vendas/${v.id}`}
@@ -275,7 +276,7 @@ export default async function VendasPage({
                     )}
                   </div>
                 </td>
-              </tr>
+              </LinhaLink>
             ))}
           </tbody>
         </table>
