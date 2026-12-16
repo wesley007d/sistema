@@ -164,10 +164,15 @@ export default async function CupomPage({
                 className="mx-auto mt-1 block max-h-24 w-full object-contain"
               />
             ) : (
-              <div className="h-12" />
+              // espaço para o cliente assinar a punho
+              <div className="h-16" />
             )}
             <p className="border-t border-black pt-1 text-center">
-              {venda.partner?.nome ?? "Assinatura do cliente"}
+              Assinatura do cliente
+            </p>
+            <p className="text-center">{venda.partner?.nome ?? "Nome: ______________________"}</p>
+            <p className="text-center">
+              CPF: {venda.partner?.cpfCnpj?.trim() || "______________________"}
             </p>
             {venda.assinatura && (
               <p className="text-center text-[10px]">

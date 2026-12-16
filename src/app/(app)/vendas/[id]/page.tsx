@@ -14,10 +14,8 @@ import {
   cancelarVenda,
   enviarOrcamentoAoCaixa,
   excluirOrcamento,
-  salvarAssinaturaVenda,
   voltarParaOrcamento,
 } from "../actions";
-import { AssinaturaPad } from "@/components/AssinaturaPad";
 
 export const dynamic = "force-dynamic";
 
@@ -329,15 +327,16 @@ export default async function VendaDetalhePage({
                   </p>
                 </div>
               ) : (
-                <form action={salvarAssinaturaVenda.bind(null, venda.id)} className="space-y-2">
+                <div className="space-y-2">
                   <p className="text-xs text-muted">
-                    O cliente ainda não assinou. Peça para ele assinar no quadro:
+                    O cliente assina <strong>a punho</strong> no cupom impresso:
+                    ele sai com o termo do crediário e o espaço para a assinatura.
+                    Guarde a via assinada.
                   </p>
-                  <AssinaturaPad name="assinatura" />
-                  <button type="submit" className="btn-primary w-full">
-                    Salvar assinatura
-                  </button>
-                </form>
+                  <BotaoImprimirCupom vendaId={venda.id} className="btn-primary w-full">
+                    🖨 Imprimir para o cliente assinar
+                  </BotaoImprimirCupom>
+                </div>
               )}
             </section>
           )}
