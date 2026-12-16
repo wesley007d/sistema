@@ -3,6 +3,7 @@ import { requireDb } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { money, dateTime } from "@/lib/format";
 import { StatusBadge } from "./StatusBadge";
+import { LinhaLink } from "@/components/LinhaLink";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +81,7 @@ export default async function NotasPage({
               </tr>
             )}
             {notas.map((nf) => (
-              <tr key={nf.id} className="hover:bg-background">
+              <LinhaLink key={nf.id} href={`/notas/${nf.id}`} className="hover:bg-background">
                 <td className="td">
                   <Link
                     href={`/notas/${nf.id}`}
@@ -91,7 +92,7 @@ export default async function NotasPage({
                   <span className="text-muted"> / {nf.serie}</span>
                 </td>
                 <td className="td">{nf.tipo}</td>
-                <td className="td">{nf.partner?.nome ?? "Consumidor"}</td>
+                <td className="td font-medium">{nf.partner?.nome ?? "Consumidor"}</td>
                 <td className="td text-muted">
                   {nf.emitidaEm ? dateTime(nf.emitidaEm) : "—"}
                 </td>
@@ -99,7 +100,7 @@ export default async function NotasPage({
                 <td className="td">
                   <StatusBadge status={nf.status} />
                 </td>
-              </tr>
+              </LinhaLink>
             ))}
           </tbody>
         </table>
