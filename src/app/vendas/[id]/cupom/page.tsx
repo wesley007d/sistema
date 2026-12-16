@@ -28,6 +28,7 @@ export default async function CupomPage({
           select: { vencimento: true },
           take: 1,
         },
+        assinatura: true,
       },
     }),
     db.company.findUnique({ where: { id: user.companyId } }),
@@ -139,6 +140,45 @@ export default async function CupomPage({
               })}
             </p>
           )}
+        {venda.payments.some((p) => p.forma === "CREDIARIO") && (
+          <div className="mt-2">
+            <hr className="my-2 border-dashed border-black" />
+            <p className="text-[11px]">
+              Reconheço a compra acima e me comprometo a pagar o valor de{" "}
+              {money(
+                venda.payments
+                  .filter((p) => p.forma === "CREDIARIO")
+                  .reduce((s, p) => s + p.valor, 0),
+              )}{" "}
+              no crediário
+              {venda.financialEntries[0]
+                ? ` até ${venda.financialEntries[0].vencimento.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`
+                : ""}
+              .
+            </p>
+            {venda.assinatura ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={venda.assinatura.imagem}
+                alt="Assinatura do cliente"
+                className="mx-auto mt-1 block max-h-24 w-full object-contain"
+              />
+            ) : (
+              <div className="h-12" />
+            )}
+            <p className="border-t border-black pt-1 text-center">
+              {venda.partner?.nome ?? "Assinatura do cliente"}
+            </p>
+            {venda.assinatura && (
+              <p className="text-center text-[10px]">
+                Assinado em{" "}
+                {venda.assinatura.assinadoEm.toLocaleString("pt-BR", {
+                  timeZone: "America/Sao_Paulo",
+                })}
+              </p>
+            )}
+          </div>
+        )}
         <hr className="my-2 border-dashed border-black" />
         <p className="text-center">Obrigado pela preferência!</p>
       </div>

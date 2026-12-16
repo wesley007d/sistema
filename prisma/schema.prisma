@@ -87,6 +87,7 @@ model Company {
   atividadesDia        AtividadeDia[]
   atividadesModulo     AtividadeModulo[]
   avisosVencimento     AvisoVencimento[]
+  assinaturasVenda     AssinaturaVenda[]
 }
 
 /// Histórico de pagamentos de mensalidade, lançados manualmente pela dona na Área do Dono.
@@ -324,8 +325,23 @@ model Sale {
   payments         SalePayment[]
   invoices         Invoice[]
   financialEntries FinancialEntry[]
+  assinatura       AssinaturaVenda?
 
   @@unique([companyId, numero])
+}
+
+/// Assinatura do cliente na venda em crediário (comprovante de que comprou).
+model AssinaturaVenda {
+  id         String   @id @default(cuid())
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  saleId     String   @unique
+  sale       Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  /// imagem PNG em data URL (data:image/png;base64,...)
+  imagem     String
+  assinadoEm DateTime @default(now())
+
+  @@index([companyId])
 }
 
 model SalePayment {

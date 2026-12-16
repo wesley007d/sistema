@@ -76,6 +76,36 @@ function vencimentoDoTitulo(formData: FormData, crediario: number): Date {
   return d;
 }
 
+/** Assinatura desenhada pelo cliente (PNG em data URL). Inválida/vazia → null. */
+function lerAssinatura(v: FormDataEntryValue | null): string | null {
+  const s = typeof v === "string" ? v.trim() : "";
+  if (!s) return null;
+  if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s))
+    throw new Error("Assinatura inválida. Limpe e assine de novo.");
+  if (s.length > 600_000) throw new Error("Assinatura grande demais. Limpe e assine de novo.");
+  return s;
+}
+
+/** Cliente assina depois (na página da venda) uma venda em crediário já finalizada. */
+export async function salvarAssinaturaVenda(id: string, formData: FormData) {
+  const { user, db } = await requireDbAnyPermission(PDV_OU_CAIXA);
+  const imagem = lerAssinatura(formData.get("assinatura"));
+  if (!imagem) throw new Error("Peça para o cliente assinar no quadro antes de salvar.");
+  const sale = await db.sale.findUnique({
+    where: { id },
+    include: { payments: true },
+  });
+  if (!sale) throw new Error("Venda não encontrada. Atualize a página.");
+  if (!sale.payments.some((p) => p.forma === "CREDIARIO"))
+    throw new Error("Só vendas em crediário pedem assinatura.");
+  await db.assinaturaVenda.upsert({
+    where: { saleId: id },
+    create: { companyId: user.companyId, saleId: id, imagem },
+    update: { imagem, assinadoEm: new Date() },
+  });
+  revalidatePath(`/vendas/${id}`);
+}
+
 interface ItemFinal {
   tipo: "PECA" | "SERVICO";
   productId: string | null;
@@ -293,6 +323,7 @@ export async function finalizarVenda(formData: FormData) {
   const pagos = pagamentos.filter((p) => p.valor > 0);
   const { pago: totalPago, troco, recebidoAgora, crediario } = calcPagamento(total, pagos);
   const vencimentoTitulo = vencimentoDoTitulo(formData, crediario);
+  const assinatura = lerAssinatura(formData.get("assinaturaCrediario"));
 
   if (totalPago + 0.001 < total) {
     throw new Error(
@@ -395,6 +426,12 @@ export async function finalizarVenda(formData: FormData) {
           origem: "BAIXA_TITULO",
           settlementId: settlement.id,
         },
+      });
+    }
+
+    if (crediario > 0.001 && assinatura) {
+      await tx.assinaturaVenda.create({
+        data: { companyId: user.companyId, saleId: s.id, imagem: assinatura },
       });
     }
 
@@ -773,6 +810,7 @@ export async function receberVenda(
   const pagos = pagamentos.filter((p) => p.valor > 0);
   const { pago: totalPago, troco, recebidoAgora, crediario } = calcPagamento(total, pagos);
   const vencimentoTitulo = vencimentoDoTitulo(formData, crediario);
+  const assinatura = lerAssinatura(formData.get("assinaturaCrediario"));
   if (totalPago + 0.001 < total) {
     throw new Error(
       `Pagamento insuficiente: total ${total.toFixed(2)}, informado ${totalPago.toFixed(2)}.`,
@@ -801,6 +839,14 @@ export async function receberVenda(
         },
       },
     });
+
+    if (crediario > 0.001 && assinatura) {
+      await tx.assinaturaVenda.upsert({
+        where: { saleId },
+        create: { companyId: user.companyId, saleId, imagem: assinatura },
+        update: { imagem: assinatura, assinadoEm: new Date() },
+      });
+    }
 
     for (const it of sale.items) {
       if (it.tipo === "SERVICO" || !it.productId) continue;

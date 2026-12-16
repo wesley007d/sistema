@@ -14,8 +14,10 @@ import {
   cancelarVenda,
   enviarOrcamentoAoCaixa,
   excluirOrcamento,
+  salvarAssinaturaVenda,
   voltarParaOrcamento,
 } from "../actions";
+import { AssinaturaPad } from "@/components/AssinaturaPad";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +40,7 @@ export default async function VendaDetalhePage({
         select: { vencimento: true, status: true },
         take: 1,
       },
+      assinatura: true,
       invoices: { orderBy: { createdAt: "desc" } },
     },
   });
@@ -305,6 +308,39 @@ export default async function VendaDetalhePage({
                 </p>
               )}
           </section>
+
+          {venda.status === "FINALIZADA" &&
+            venda.payments.some((p) => p.forma === "CREDIARIO") && (
+            <section className="card p-5 text-sm">
+              <h2 className="mb-3 font-semibold">Assinatura do cliente</h2>
+              {venda.assinatura ? (
+                <div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={venda.assinatura.imagem}
+                    alt="Assinatura do cliente"
+                    className="w-full rounded-md border border-border bg-white"
+                  />
+                  <p className="mt-1 text-xs text-muted">
+                    Assinado em{" "}
+                    {venda.assinatura.assinadoEm.toLocaleString("pt-BR", {
+                      timeZone: "America/Sao_Paulo",
+                    })}
+                  </p>
+                </div>
+              ) : (
+                <form action={salvarAssinaturaVenda.bind(null, venda.id)} className="space-y-2">
+                  <p className="text-xs text-muted">
+                    O cliente ainda não assinou. Peça para ele assinar no quadro:
+                  </p>
+                  <AssinaturaPad name="assinatura" />
+                  <button type="submit" className="btn-primary w-full">
+                    Salvar assinatura
+                  </button>
+                </form>
+              )}
+            </section>
+          )}
 
           {venda.invoices.length > 0 && (
             <section className="card p-5">
