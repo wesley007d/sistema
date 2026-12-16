@@ -13,6 +13,8 @@ import { linkWhatsapp, numeroWhatsapp } from "@/lib/whatsapp-orcamento";
 import { mensagemOS } from "@/lib/whatsapp-os";
 import { siteBase, tokenOS } from "@/lib/link-os";
 import { headers } from "next/headers";
+import { FolhaOS } from "@/components/FolhaOS";
+import { EnviarImagemWhatsapp } from "@/components/EnviarImagemWhatsapp";
 import {
   deleteServiceOrder,
   faturarOS,
@@ -51,11 +53,17 @@ export default async function OSDetalhePage({
 
   const empresa = await db.company.findUnique({
     where: { id: user.companyId },
-    select: { nomeFantasia: true, razaoSocial: true, telefone: true },
   });
   const numeroCliente = numeroWhatsapp(os.partner?.celular, os.partner?.telefone);
   // link público que abre a OS igual à impressão (sem login)
   const linkOS = `${siteBase(await headers())}/os/${tokenOS(os.companyId, os.id)}`;
+  const veiculoTexto = os.vehicle
+    ? [os.vehicle.marca, os.vehicle.modelo, os.vehicle.placa].filter(Boolean).join(" ")
+    : null;
+  const tituloOS = os.status === "ORCAMENTO" ? "orçamento" : "ordem de serviço";
+  const primeiroNome = os.partner?.nome?.trim().split(/\s+/)[0];
+  // texto que já fica escrito na conversa; a imagem entra com Ctrl+V
+  const textoImagem = `${primeiroNome ? `Olá, ${primeiroNome}! ` : ""}Segue a sua ${tituloOS} nº ${os.numero}.`;
 
   const vehicles = os.partnerId
     ? await db.vehicle.findMany({ where: { partnerId: os.partnerId } })
@@ -82,6 +90,12 @@ export default async function OSDetalhePage({
 
   return (
     <div>
+      {/* folha igual à impressão, fora da tela: é ela que vira a imagem do WhatsApp */}
+      <div aria-hidden className="pointer-events-none fixed top-0 -left-[10000px] w-[800px]">
+        <div id="folha-os-imagem" className="bg-white">
+          <FolhaOS os={os} company={empresa} />
+        </div>
+      </div>
       <PageHeader
         title={`OS nº ${os.numero}`}
         subtitle={
@@ -104,6 +118,12 @@ export default async function OSDetalhePage({
             >
               Imprimir
             </a>
+            <EnviarImagemWhatsapp
+              alvoId="folha-os-imagem"
+              nomeArquivo={`OS-${os.numero}.png`}
+              texto={textoImagem}
+              linkConversa={linkWhatsapp(textoImagem, numeroCliente)}
+            />
             <a
               href={linkWhatsapp(
                 mensagemOS({
@@ -111,11 +131,7 @@ export default async function OSDetalhePage({
                   status: os.status,
                   total: os.total,
                   clienteNome: os.partner?.nome,
-                  veiculo: os.vehicle
-                    ? [os.vehicle.marca, os.vehicle.modelo, os.vehicle.placa]
-                        .filter(Boolean)
-                        .join(" ")
-                    : null,
+                  veiculo: veiculoTexto,
                   loja: empresa?.nomeFantasia || empresa?.razaoSocial,
                   telefoneLoja: empresa?.telefone,
                   link: linkOS,
@@ -127,11 +143,11 @@ export default async function OSDetalhePage({
               className="btn-ghost"
               title={
                 numeroCliente
-                  ? "Enviar esta OS pelo WhatsApp do cliente"
+                  ? "Enviar o link da OS pelo WhatsApp do cliente"
                   : "Cliente sem celular no cadastro: escolha o contato no WhatsApp"
               }
             >
-              WhatsApp
+              WhatsApp (link)
             </a>
             {proximas.map((t) => (
               <form key={t.to} action={setOSStatus.bind(null, id, t.to)}>

@@ -24,6 +24,7 @@
     "@next/third-parties": "^16.3.5",
     "@prisma/client": "^6.19.3",
     "fast-xml-parser": "^5.11.1",
+    "html-to-image": "1.11.13",
     "jsbarcode": "^3.12.3",
     "lucide-react": "^1.52.0",
     "next": "16.4.6",
