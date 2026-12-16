@@ -5,6 +5,7 @@ import { money, date } from "@/lib/format";
 import { OSStatusBadge } from "./OSStatusBadge";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { deleteServiceOrder } from "./actions";
+import { LinhaLink } from "@/components/LinhaLink";
 
 export const dynamic = "force-dynamic";
 
@@ -87,7 +88,11 @@ export default async function OrdensServicoPage({
               </tr>
             )}
             {ordens.map((os) => (
-              <tr key={os.id} className="hover:bg-background">
+              <LinhaLink
+                key={os.id}
+                href={`/ordens-servico/${os.id}`}
+                className="hover:bg-background"
+              >
                 <td className="td">
                   <Link
                     href={`/ordens-servico/${os.id}`}
@@ -96,7 +101,7 @@ export default async function OrdensServicoPage({
                     {os.numero}
                   </Link>
                 </td>
-                <td className="td">{os.partner?.nome ?? "—"}</td>
+                <td className="td font-medium">{os.partner?.nome ?? "—"}</td>
                 <td className="td text-muted">
                   {os.vehicle
                     ? `${os.vehicle.marca ?? ""} ${os.vehicle.modelo ?? ""} ${
@@ -123,7 +128,7 @@ export default async function OrdensServicoPage({
                       </form>
                     )}
                 </td>
-              </tr>
+              </LinhaLink>
             ))}
           </tbody>
         </table>

@@ -9,6 +9,10 @@ import { OSStatusBadge, OS_FLUXO } from "../OSStatusBadge";
 import { StatusBadge } from "../../notas/StatusBadge";
 import { OSEditor } from "./OSEditor";
 import { CancelarOSForm } from "./CancelarOSForm";
+import { linkWhatsapp, numeroWhatsapp } from "@/lib/whatsapp-orcamento";
+import { mensagemOS } from "@/lib/whatsapp-os";
+import { siteBase, tokenOS } from "@/lib/link-os";
+import { headers } from "next/headers";
 import {
   deleteServiceOrder,
   faturarOS,
@@ -44,6 +48,14 @@ export default async function OSDetalhePage({
     db.service.findMany({ where: { ativo: true }, orderBy: { nome: "asc" } }),
   ]);
   if (!os) notFound();
+
+  const empresa = await db.company.findUnique({
+    where: { id: user.companyId },
+    select: { nomeFantasia: true, razaoSocial: true, telefone: true },
+  });
+  const numeroCliente = numeroWhatsapp(os.partner?.celular, os.partner?.telefone);
+  // link público que abre a OS igual à impressão (sem login)
+  const linkOS = `${siteBase(await headers())}/os/${tokenOS(os.companyId, os.id)}`;
 
   const vehicles = os.partnerId
     ? await db.vehicle.findMany({ where: { partnerId: os.partnerId } })
@@ -91,6 +103,35 @@ export default async function OSDetalhePage({
               className="btn-ghost"
             >
               Imprimir
+            </a>
+            <a
+              href={linkWhatsapp(
+                mensagemOS({
+                  numero: os.numero,
+                  status: os.status,
+                  total: os.total,
+                  clienteNome: os.partner?.nome,
+                  veiculo: os.vehicle
+                    ? [os.vehicle.marca, os.vehicle.modelo, os.vehicle.placa]
+                        .filter(Boolean)
+                        .join(" ")
+                    : null,
+                  loja: empresa?.nomeFantasia || empresa?.razaoSocial,
+                  telefoneLoja: empresa?.telefone,
+                  link: linkOS,
+                }),
+                numeroCliente,
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-ghost"
+              title={
+                numeroCliente
+                  ? "Enviar esta OS pelo WhatsApp do cliente"
+                  : "Cliente sem celular no cadastro: escolha o contato no WhatsApp"
+              }
+            >
+              WhatsApp
             </a>
             {proximas.map((t) => (
               <form key={t.to} action={setOSStatus.bind(null, id, t.to)}>
