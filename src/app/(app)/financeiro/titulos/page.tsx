@@ -36,7 +36,11 @@ export default async function TitulosPage({
   const where: Record<string, unknown> = {};
   if (!full) where.tipo = "RECEBER";
   else if (tipo) where.tipo = tipo;
-  if (status) where.status = status;
+  // "Em aberto" inclui os parcialmente pagos (ainda tem saldo a receber/pagar)
+  if (status === "ABERTO") where.status = { in: ["ABERTO", "PARCIAL"] };
+  else if (status) where.status = status;
+  // "A receber" / "A pagar" = só o que ainda falta acertar (sem pagos/cancelados)
+  else if (tipo && !f) where.status = { in: ["ABERTO", "PARCIAL"] };
   if (f === "vencidos") {
     where.status = { in: ["ABERTO", "PARCIAL"] };
     where.vencimento = { lt: amanha };
@@ -46,7 +50,8 @@ export default async function TitulosPage({
     db.financialEntry.findMany({
       where,
       include: { partner: true, settlements: true },
-      orderBy: { vencimento: "asc" },
+      // mais recentes em cima (o que foi lançado hoje aparece primeiro)
+      orderBy: [{ createdAt: "desc" }, { vencimento: "desc" }],
       take: 300,
     }),
     db.cashAccount.findMany({ where: { ativo: true }, orderBy: { createdAt: "asc" } }),

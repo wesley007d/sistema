@@ -23,6 +23,11 @@ export default async function CupomPage({
         items: { include: { product: { select: { marca: true } } } },
         payments: true,
         operador: true,
+        financialEntries: {
+          where: { tipo: "RECEBER" },
+          select: { vencimento: true },
+          take: 1,
+        },
       },
     }),
     db.company.findUnique({ where: { id: user.companyId } }),
@@ -125,6 +130,15 @@ export default async function CupomPage({
             <span>{money(venda.troco)}</span>
           </p>
         )}
+        {venda.payments.some((p) => p.forma === "CREDIARIO") &&
+          venda.financialEntries[0] && (
+            <p className="font-bold">
+              Pagar crediário até:{" "}
+              {venda.financialEntries[0].vencimento.toLocaleDateString("pt-BR", {
+                timeZone: "America/Sao_Paulo",
+              })}
+            </p>
+          )}
         <hr className="my-2 border-dashed border-black" />
         <p className="text-center">Obrigado pela preferência!</p>
       </div>

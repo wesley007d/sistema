@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { money } from "@/lib/format";
 import { BotaoPixQrCode, type PixLoja } from "@/components/PixQrCode";
 import { calcPagamento } from "@/lib/pagamento";
+import { VencimentoCrediario } from "@/components/VencimentoCrediario";
 import { AutorizacaoAdmin } from "@/components/AutorizacaoAdmin";
 
 function FinalizarButton({
@@ -305,7 +306,7 @@ export function PDV({
       ? ((descontoItensValor + descontoValor) / brutoDescontavel) * 100
       : 0;
   const total = Math.max(0, subtotal - descontoValor + acrescimo);
-  const { pago, falta, troco } = calcPagamento(total, pagamentos);
+  const { pago, falta, troco, crediario } = calcPagamento(total, pagamentos);
 
   function addPagamento(forma: string) {
     setPagamentos((p) => [...p, { forma, valor: falta }]);
@@ -801,6 +802,7 @@ export function PDV({
               </div>
             )}
           </div>
+          <VencimentoCrediario valor={crediario} />
         </section>
 
         <section className="card p-4">

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { money } from "@/lib/format";
 import { calcPagamento } from "@/lib/pagamento";
+import { VencimentoCrediario } from "@/components/VencimentoCrediario";
 import { BotaoPixQrCode, type PixLoja } from "@/components/PixQrCode";
 
 interface Item {
@@ -69,7 +70,7 @@ export function CaixaReceber({
   );
   const [emitirNfe, setEmitirNfe] = useState(false);
 
-  const { pago, falta, troco } = calcPagamento(total, pagamentos);
+  const { pago, falta, troco, crediario } = calcPagamento(total, pagamentos);
   const podeReceber = pago + 0.001 >= total;
 
   function addPagamento(forma: string) {
@@ -240,6 +241,7 @@ export function CaixaReceber({
               </div>
             )}
           </div>
+          <VencimentoCrediario valor={crediario} />
         </section>
 
         <label className="flex items-center gap-2 px-1 text-sm">

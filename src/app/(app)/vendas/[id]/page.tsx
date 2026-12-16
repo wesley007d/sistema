@@ -33,6 +33,11 @@ export default async function VendaDetalhePage({
       operador: true,
       items: { include: { product: { select: { imagemUrl: true, marca: true } } } },
       payments: true,
+      financialEntries: {
+        where: { tipo: "RECEBER" },
+        select: { vencimento: true, status: true },
+        take: 1,
+      },
       invoices: { orderBy: { createdAt: "desc" } },
     },
   });
@@ -288,6 +293,17 @@ export default async function VendaDetalhePage({
             {venda.payments.length === 0 && (
               <p className="text-muted">—</p>
             )}
+            {venda.payments.some((p) => p.forma === "CREDIARIO") &&
+              venda.financialEntries[0] && (
+                <p className="mt-2 rounded-md bg-amber-50 px-2 py-1 text-amber-900">
+                  Crediário: cliente paga em{" "}
+                  <strong>
+                    {venda.financialEntries[0].vencimento.toLocaleDateString("pt-BR", {
+                      timeZone: "America/Sao_Paulo",
+                    })}
+                  </strong>
+                </p>
+              )}
           </section>
 
           {venda.invoices.length > 0 && (
