@@ -43,9 +43,9 @@ export function EnviarImagemWhatsapp({
     try {
       const blob = await gerar();
       const arquivo = new File([blob], nomeArquivo, { type: "image/png" });
-      const celular = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
-
-      if (celular && navigator.canShare?.({ files: [arquivo] })) {
+      // celular e Windows: abre o "Compartilhar" do aparelho com a foto — o
+      // WhatsApp instalado aparece na lista e a imagem vai como foto
+      if (navigator.canShare?.({ files: [arquivo] })) {
         try {
           await navigator.share({ files: [arquivo], text: texto });
           setEstado("");
@@ -83,11 +83,12 @@ export function EnviarImagemWhatsapp({
         {estado === "gerando" ? "Gerando imagem…" : "WhatsApp (imagem)"}
       </button>
       {estado && estado !== "gerando" && (
-        <div className="absolute right-0 top-full z-20 mt-2 w-72 rounded-md border border-border bg-surface p-3 text-xs shadow-lg">
+        <div className="fixed left-1/2 top-24 z-50 w-96 max-w-[90vw] -translate-x-1/2 rounded-lg border-2 border-primary bg-surface p-4 text-sm shadow-2xl">
           {estado === "copiada" && (
             <p>
-              <b>Imagem copiada!</b> Na conversa do cliente que abriu, aperte{" "}
-              <b>Ctrl+V</b> e depois <b>Enter</b> para enviar.
+              <b>A foto da OS foi copiada.</b> Vá na conversa do cliente que abriu
+              no WhatsApp, clique na caixa de mensagem, aperte <b>Ctrl+V</b> (a foto
+              aparece) e depois <b>Enter</b>.
             </p>
           )}
           {estado === "baixada" && (
