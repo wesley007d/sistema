@@ -12,13 +12,11 @@ import { useState } from "react";
 export function EnviarImagemWhatsapp({
   alvoId,
   nomeArquivo,
-  texto,
   linkConversa,
   className = "btn-primary",
 }: {
   alvoId: string;
   nomeArquivo: string;
-  texto: string;
   linkConversa: string;
   className?: string;
 }) {
@@ -47,7 +45,8 @@ export function EnviarImagemWhatsapp({
       // WhatsApp instalado aparece na lista e a imagem vai como foto
       if (navigator.canShare?.({ files: [arquivo] })) {
         try {
-          await navigator.share({ files: [arquivo], text: texto });
+          // só a foto: com texto junto o WhatsApp do Windows manda apenas o texto
+          await navigator.share({ files: [arquivo] });
           setEstado("");
           return;
         } catch (e) {

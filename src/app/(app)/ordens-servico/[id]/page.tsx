@@ -60,10 +60,10 @@ export default async function OSDetalhePage({
   const veiculoTexto = os.vehicle
     ? [os.vehicle.marca, os.vehicle.modelo, os.vehicle.placa].filter(Boolean).join(" ")
     : null;
-  const tituloOS = os.status === "ORCAMENTO" ? "orçamento" : "ordem de serviço";
+  const tituloOS = os.status === "ORCAMENTO" ? "o seu orçamento" : "a sua ordem de serviço";
   const primeiroNome = os.partner?.nome?.trim().split(/\s+/)[0];
-  // texto que já fica escrito na conversa; a imagem entra com Ctrl+V
-  const textoImagem = `${primeiroNome ? `Olá, ${primeiroNome}! ` : ""}Segue a sua ${tituloOS} nº ${os.numero}.`;
+  // texto que já fica escrito na conversa (no jeito Ctrl+V)
+  const textoImagem = `${primeiroNome ? `Olá, ${primeiroNome}! ` : ""}Segue ${tituloOS} nº ${os.numero}.`;
 
   const vehicles = os.partnerId
     ? await db.vehicle.findMany({ where: { partnerId: os.partnerId } })
@@ -121,7 +121,6 @@ export default async function OSDetalhePage({
             <EnviarImagemWhatsapp
               alvoId="folha-os-imagem"
               nomeArquivo={`OS-${os.numero}.png`}
-              texto={textoImagem}
               linkConversa={linkWhatsapp(textoImagem, numeroCliente)}
             />
             <a
