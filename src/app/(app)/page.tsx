@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FILTRO_CREDIARIO } from "@/lib/os-caixa";
 import { redirect } from "next/navigation";
 import { money, num, dateTime, date } from "@/lib/format";
 import { can, requireDb } from "@/lib/auth";
@@ -106,7 +107,7 @@ export default async function DashboardPage() {
         where: {
           tipo: "RECEBER",
           status: { in: ["ABERTO", "PARCIAL"] },
-          sale: { payments: { some: { forma: "CREDIARIO" } } },
+          OR: FILTRO_CREDIARIO,
         },
         select: { valor: true, valorPago: true, vencimento: true, partnerId: true },
       })

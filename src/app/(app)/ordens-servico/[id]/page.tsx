@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireDb } from "@/lib/auth";
+import { can, requireDb } from "@/lib/auth";
+import { cobrancaDaOS } from "@/lib/os-caixa";
 import { PageHeader } from "@/components/PageHeader";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ConfirmButton } from "@/components/ConfirmButton";
-import { money, dateTime } from "@/lib/format";
+import { money, date, dateTime } from "@/lib/format";
 import { OSStatusBadge, OS_FLUXO } from "../OSStatusBadge";
 import { StatusBadge } from "../../notas/StatusBadge";
 import { OSEditor } from "./OSEditor";
@@ -16,9 +17,11 @@ import { EnviarImagemWhatsapp } from "@/components/EnviarImagemWhatsapp";
 import {
   deleteServiceOrder,
   faturarOS,
+  mandarOSParaCaixa,
   saveServiceOrder,
   setOSCliente,
   setOSStatus,
+  tirarOSDoCaixa,
 } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +41,7 @@ export default async function OSDetalhePage({
         vehicle: true,
         items: true,
         invoices: { orderBy: { createdAt: "desc" } },
+        financialEntries: { orderBy: { createdAt: "desc" } },
       },
     }),
     db.partner.findMany({
@@ -62,6 +66,11 @@ export default async function OSDetalhePage({
     ? await db.vehicle.findMany({ where: { partnerId: os.partnerId } })
     : [];
 
+  const { titulo: cobranca, naFila } = cobrancaDaOS(os.financialEntries);
+  const faltaPagar = cobranca ? cobranca.valor - cobranca.valorPago : 0;
+  const pronta = ["CONCLUIDA", "ENTREGUE"].includes(os.status);
+  const podeMandarCaixa = pronta && !cobranca && os.total > 0;
+  const operaCaixa = can(user, "vendas");
   const proximas = OS_FLUXO[os.status] ?? [];
   // OS entregue: só o administrador cancela (ex.: teste ou entrega desfeita)
   const podeCancelar =
@@ -116,10 +125,21 @@ export default async function OSDetalhePage({
               nomeArquivo={`OS-${os.numero}.png`}
               linkConversa={linkWhatsapp(textoImagem, numeroCliente)}
             />
+            {podeMandarCaixa && (
+              <form action={mandarOSParaCaixa.bind(null, id)}>
+                <SubmitButton>💰 Mandar para o caixa</SubmitButton>
+              </form>
+            )}
             {proximas.map((t) => (
               <form key={t.to} action={setOSStatus.bind(null, id, t.to)}>
                 <SubmitButton
-                  className={t.to === "CANCELADA" ? "btn-danger" : "btn-primary"}
+                  className={
+                    t.to === "CANCELADA"
+                      ? "btn-danger"
+                      : podeMandarCaixa
+                        ? "btn-ghost"
+                        : "btn-primary"
+                  }
                 >
                   {t.label}
                 </SubmitButton>
@@ -154,7 +174,7 @@ export default async function OSDetalhePage({
 
       {podeCancelar && (
         <section className="card mb-6 p-4">
-          <CancelarOSForm id={id} />
+          <CancelarOSForm id={id} valorPago={cobranca?.valorPago ?? 0} />
         </section>
       )}
 
@@ -262,7 +282,60 @@ export default async function OSDetalhePage({
             </dl>
           </section>
 
-          {["CONCLUIDA", "ENTREGUE"].includes(os.status) && (
+          {pronta && (
+            <section className="card space-y-3 p-5 text-sm">
+              <h2 className="text-base font-semibold">Pagamento</h2>
+              {!cobranca ? (
+                podeMandarCaixa ? (
+                  <>
+                    <p className="text-muted">
+                      O cliente ainda não pagou. Mande para o caixa receber.
+                    </p>
+                    <form action={mandarOSParaCaixa.bind(null, id)}>
+                      <SubmitButton className="btn-primary w-full">
+                        💰 Mandar para o caixa
+                      </SubmitButton>
+                    </form>
+                  </>
+                ) : (
+                  <p className="text-muted">OS sem valor a receber.</p>
+                )
+              ) : naFila ? (
+                <>
+                  <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
+                    Aguardando o caixa receber <b>{money(faltaPagar)}</b>.
+                  </p>
+                  {operaCaixa && (
+                    <Link href={`/caixa?os=${cobranca.id}`} className="btn-primary w-full">
+                      Receber agora
+                    </Link>
+                  )}
+                  {cobranca.status === "ABERTO" && (
+                    <form action={tirarOSDoCaixa.bind(null, id)}>
+                      <SubmitButton className="btn-ghost w-full">Tirar do caixa</SubmitButton>
+                    </form>
+                  )}
+                </>
+              ) : (
+                <>
+                  {cobranca.valorPago > 0.001 && (
+                    <p className="rounded-md border border-green-300 bg-green-50 px-3 py-2 text-green-800">
+                      <b>Pago {money(cobranca.valorPago)}</b>
+                      {cobranca.formaPagamento ? ` · ${cobranca.formaPagamento}` : ""}
+                    </p>
+                  )}
+                  {faltaPagar > 0.009 && (
+                    <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
+                      Falta pagar <b>{money(faltaPagar)}</b> até {date(cobranca.vencimento)}{" "}
+                      ({cobranca.formaPagamento}).
+                    </p>
+                  )}
+                </>
+              )}
+            </section>
+          )}
+
+          {pronta && (
             <section className="card p-5">
               <h2 className="mb-3 font-semibold">Faturar</h2>
               {podeFaturar ? (

@@ -51,7 +51,17 @@ function css(papel: PapelOS) {
     @media print { html, body { background: #fff !important; margin: 0; padding: 0; } }`;
 }
 
-export function PapelOS({ autoPrint }: { autoPrint: boolean }) {
+export function PapelOS({
+  autoPrint,
+  linkEdge = null,
+}: {
+  autoPrint: boolean;
+  /**
+   * Abre a folha no Edge. O Chrome do balcão roda com --kiosk-printing (cupom
+   * direto na térmica) e nesse modo nunca pergunta a impressora.
+   */
+  linkEdge?: string | null;
+}) {
   const papel = useSyncExternalStore(assinar, lerPapelOS, () => null);
   const atual = papel ?? "A4";
 
@@ -90,17 +100,35 @@ export function PapelOS({ autoPrint }: { autoPrint: boolean }) {
               {o.label}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="ml-auto rounded bg-black px-3 py-1 text-white"
-          >
-            🖨 Imprimir
-          </button>
+          <span className="ml-auto flex flex-wrap gap-2">
+            {linkEdge && (
+              <a href={linkEdge} className="rounded bg-black px-3 py-1 text-white">
+                🖨 Escolher impressora
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className={`rounded border border-black px-3 py-1 ${
+                linkEdge ? "bg-white text-black" : "bg-black text-white"
+              }`}
+            >
+              {linkEdge ? "Imprimir direto" : "🖨 Imprimir"}
+            </button>
+          </span>
         </div>
         <p className="mt-1 text-gray-500">
-          Na janela de impressão, em <b>Destino</b>, escolha a impressora de folha
-          A4. O Chrome lembra a última impressora usada.
+          {linkEdge ? (
+            <>
+              <b>Escolher impressora</b> abre a OS no Microsoft Edge e mostra a lista
+              de impressoras (se o navegador perguntar, clique em <b>Abrir</b>).{" "}
+              <b>Imprimir direto</b> usa a impressora padrão do computador.
+            </>
+          ) : (
+            <>
+              Na janela de impressão, escolha a <b>impressora</b> de folha A4.
+            </>
+          )}
         </p>
       </div>
     </>

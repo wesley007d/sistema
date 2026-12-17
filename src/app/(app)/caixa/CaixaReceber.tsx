@@ -29,7 +29,7 @@ const FORMAS: { key: string; label: string }[] = [
   { key: "CREDIARIO", label: "Crediário" },
 ];
 
-function ReceberButton({ habilitado }: { habilitado: boolean }) {
+function ReceberButton({ habilitado, texto }: { habilitado: boolean; texto: string }) {
   const { pending } = useFormStatus();
   return (
     <button
@@ -37,7 +37,7 @@ function ReceberButton({ habilitado }: { habilitado: boolean }) {
       disabled={!habilitado || pending}
       className="btn-primary w-full py-4 text-lg"
     >
-      {pending ? "Processando…" : "Receber e imprimir"}
+      {pending ? "Processando…" : texto}
     </button>
   );
 }
@@ -53,6 +53,7 @@ export function CaixaReceber({
   items,
   pagamentosIniciais,
   pix = null,
+  os = false,
 }: {
   action: (formData: FormData) => void;
   numero: number;
@@ -64,6 +65,8 @@ export function CaixaReceber({
   items: Item[];
   pagamentosIniciais?: Pay[];
   pix?: PixLoja | null;
+  /** recebendo uma ordem de serviço (nota e impressão ficam na tela da OS) */
+  os?: boolean;
 }) {
   const [pagamentos, setPagamentos] = useState<Pay[]>(
     pagamentosIniciais ?? [],
@@ -98,7 +101,7 @@ export function CaixaReceber({
       {/* Itens (só leitura) */}
       <div className="card overflow-x-auto">
         <div className="border-b border-border px-4 py-2 text-sm text-muted">
-          Venda nº {numero} · {clienteNome}
+          {os ? "OS" : "Venda"} nº {numero} · {clienteNome}
         </div>
         <table className="w-full text-sm">
           <thead>
@@ -210,7 +213,7 @@ export function CaixaReceber({
                   onChange={(e) => setValor(i, Number(e.target.value) || 0)}
                 />
                 {pix && p.forma === "PIX" && (
-                  <BotaoPixQrCode pix={pix} valor={Number(p.valor) || 0} txid={`VENDA${numero}`} />
+                  <BotaoPixQrCode pix={pix} valor={Number(p.valor) || 0} txid={`${os ? "OS" : "VENDA"}${numero}`} />
                 )}
                 <button
                   type="button"
@@ -241,19 +244,24 @@ export function CaixaReceber({
               </div>
             )}
           </div>
-          <VencimentoCrediario valor={crediario} />
+          <VencimentoCrediario valor={crediario} papel={os ? "a OS" : "o cupom"} />
         </section>
 
-        <label className="flex items-center gap-2 px-1 text-sm">
-          <input
-            type="checkbox"
-            checked={emitirNfe}
-            onChange={(e) => setEmitirNfe(e.target.checked)}
-          />
-          Emitir NF-e ao receber
-        </label>
+        {!os && (
+          <label className="flex items-center gap-2 px-1 text-sm">
+            <input
+              type="checkbox"
+              checked={emitirNfe}
+              onChange={(e) => setEmitirNfe(e.target.checked)}
+            />
+            Emitir NF-e ao receber
+          </label>
+        )}
 
-        <ReceberButton habilitado={podeReceber} />
+        <ReceberButton
+          habilitado={podeReceber}
+          texto={os ? "Receber" : "Receber e imprimir"}
+        />
       </aside>
     </form>
   );

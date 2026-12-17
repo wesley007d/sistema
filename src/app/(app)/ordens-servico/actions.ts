@@ -3,7 +3,8 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireDbPermission } from "@/lib/auth";
+import { can, requireDbAnyPermission, requireDbPermission } from "@/lib/auth";
+import { cobrancaDaOS, travarOS } from "@/lib/os-caixa";
 import type { ScopedTx } from "@/lib/tenant-db";
 import { nextSeq } from "@/lib/seq";
 import { optStr, parseNumber, str } from "@/lib/format";
@@ -193,6 +194,18 @@ export async function saveServiceOrder(id: string, formData: FormData) {
   const kmEntradaRaw = str(formData.get("kmEntrada"));
 
   await db.$transaction(async (tx) => {
+    // OS já mandada ao caixa: o valor da cobrança acompanha; depois de paga, trava
+    const atual = await travarOS(tx, id);
+    const { titulo, naFila } = cobrancaDaOS(atual.financialEntries);
+    const diferenca = round(total - atual.total);
+    if (titulo && Math.abs(diferenca) > 0.009) {
+      if (!naFila)
+        throw new Error("Esta OS já foi paga no caixa: o valor não pode mais mudar.");
+      const novoValor = round(titulo.valor + diferenca);
+      if (novoValor <= titulo.valorPago + 0.001)
+        throw new Error("Tire a OS do caixa antes de diminuir tanto o valor.");
+      await tx.financialEntry.update({ where: { id: titulo.id }, data: { valor: novoValor } });
+    }
     await tx.serviceOrderItem.deleteMany({ where: { serviceOrderId: id } });
     await tx.serviceOrder.update({
       where: { id },
@@ -217,6 +230,7 @@ export async function saveServiceOrder(id: string, formData: FormData) {
 
   revalidatePath(`/ordens-servico/${id}`);
   revalidatePath("/ordens-servico");
+  revalidatePath("/caixa");
 }
 
 export async function setOSCliente(id: string, formData: FormData) {
@@ -271,6 +285,24 @@ export async function setOSStatus(id: string, novo: string, formData?: FormData)
         data: { status: novo, concluidaEm: new Date() },
       });
     } else if (novo === "CANCELADA") {
+      // cobrança da OS: sai da fila do caixa; se já foi paga, estorna o dinheiro
+      const { financialEntries } = await travarOS(tx, id);
+      for (const t of financialEntries) {
+        if (t.status === "CANCELADO") continue;
+        const baixas = await tx.settlement.findMany({ where: { entryId: t.id } });
+        if (baixas.length > 0) {
+          if (!can(user, "vendas"))
+            throw new Error("Esta OS já foi paga. Só quem opera o caixa pode cancelar.");
+          await tx.cashTransaction.deleteMany({
+            where: { settlementId: { in: baixas.map((b) => b.id) } },
+          });
+          await tx.settlement.deleteMany({ where: { entryId: t.id } });
+        }
+        await tx.financialEntry.update({
+          where: { id: t.id },
+          data: { status: "CANCELADO", valorPago: 0, pagoEm: null },
+        });
+      }
       await estornarPecasOS(tx, user.companyId, id);
       await tx.serviceOrder.update({
         where: { id },
@@ -286,6 +318,85 @@ export async function setOSStatus(id: string, novo: string, formData?: FormData)
 
   revalidatePath(`/ordens-servico/${id}`);
   revalidatePath("/ordens-servico");
+  revalidatePath("/caixa");
+  revalidatePath("/financeiro");
+  revalidatePath("/");
+}
+
+/** Manda a OS pronta para a fila do caixa (título a receber, sem pagamento). */
+export async function mandarOSParaCaixa(id: string) {
+  const { user, db } = await requireDbPermission("ordens_servico");
+  await db.$transaction(async (tx) => {
+    const os = await travarOS(tx, id);
+    if (!["CONCLUIDA", "ENTREGUE"].includes(os.status))
+      throw new Error("Conclua o serviço antes de mandar a OS para o caixa.");
+    if (cobrancaDaOS(os.financialEntries).titulo) return; // já está no caixa / já paga
+
+    // Nota autorizada antes já lançou um título a receber: o que está em aberto
+    // é trocado por esta cobrança e o que já foi pago é descontado.
+    const notas = await tx.invoice.findMany({
+      where: { serviceOrderId: id, status: "AUTORIZADA" },
+      select: { tipo: true, numero: true, valorTotal: true },
+    });
+    const titulosNotas = notas.length
+      ? await tx.financialEntry.findMany({
+          where: {
+            tipo: "RECEBER",
+            partnerId: os.partnerId,
+            status: { not: "CANCELADO" },
+            OR: notas.map((n) => ({
+              descricao: `${n.tipo} nº ${n.numero}`,
+              valor: n.valorTotal,
+            })),
+          },
+        })
+      : [];
+    if (titulosNotas.some((t) => t.status === "PARCIAL"))
+      throw new Error("A nota desta OS já tem pagamento pela metade. Termine de receber em Financeiro > Títulos.");
+    const jaPago = titulosNotas.reduce((s, t) => s + t.valorPago, 0);
+    const valor = round(os.total - jaPago);
+    if (valor <= 0) throw new Error("Esta OS não tem valor a receber.");
+    await tx.financialEntry.updateMany({
+      where: { id: { in: titulosNotas.filter((t) => t.status === "ABERTO").map((t) => t.id) } },
+      data: { status: "CANCELADO", observacao: `Cobrado pela OS nº ${os.numero}` },
+    });
+
+    await tx.financialEntry.create({
+      data: {
+        companyId: user.companyId,
+        tipo: "RECEBER",
+        status: "ABERTO",
+        descricao: `OS nº ${os.numero}`,
+        categoria: "Ordem de serviço",
+        partnerId: os.partnerId,
+        serviceOrderId: id,
+        valor,
+        vencimento: new Date(),
+        observacao: `Enviada ao caixa por ${user.nome}`,
+      },
+    });
+  });
+  revalidatePath(`/ordens-servico/${id}`);
+  revalidatePath("/ordens-servico");
+  revalidatePath("/caixa");
+  revalidatePath("/financeiro");
+  revalidatePath("/");
+}
+
+/** Desfaz o envio ao caixa (só enquanto ninguém recebeu nada). */
+export async function tirarOSDoCaixa(id: string) {
+  const { db } = await requireDbAnyPermission(["ordens_servico", "vendas"]);
+  // condição no where: se o caixa receber ao mesmo tempo, não cancela
+  const r = await db.financialEntry.updateMany({
+    where: { serviceOrderId: id, status: "ABERTO", formaPagamento: null },
+    data: { status: "CANCELADO" },
+  });
+  if (r.count === 0)
+    throw new Error("Só dá para tirar do caixa uma OS que ainda não foi recebida.");
+  revalidatePath(`/ordens-servico/${id}`);
+  revalidatePath("/ordens-servico");
+  revalidatePath("/caixa");
+  revalidatePath("/financeiro");
   revalidatePath("/");
 }
 

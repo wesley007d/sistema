@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireDb } from "@/lib/auth";
+import { can, requireDb } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { money, dateTime } from "@/lib/format";
 import { getOpenCashSession, resumoSessaoCaixa } from "@/lib/caixa";
@@ -7,7 +7,9 @@ import { receberVenda, voltarParaOrcamento } from "../vendas/actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { CaixaReceber } from "./CaixaReceber";
 import { pixDaLoja } from "@/lib/pix-loja";
-import { abrirCaixa } from "./actions";
+import { abrirCaixa, receberOS } from "./actions";
+import { tirarOSDoCaixa } from "../ordens-servico/actions";
+import { OS_NA_FILA } from "@/lib/os-caixa";
 import { FecharCaixaForm } from "./FecharCaixaForm";
 import { BotaoImprimirCupom, AutoImprimirCupom } from "@/components/ImprimirCupom";
 import { inicioDoDia } from "@/lib/fuso";
@@ -18,10 +20,15 @@ export const dynamic = "force-dynamic";
 export default async function CaixaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ venda?: string; imprimir?: string }>;
+  searchParams: Promise<{
+    venda?: string;
+    imprimir?: string;
+    os?: string;
+    recebida?: string;
+  }>;
 }) {
   const { user, db } = await requireDb();
-  const { venda: vendaParam, imprimir } = await searchParams;
+  const { venda: vendaParam, imprimir, os: osParam, recebida } = await searchParams;
   const sessao = await getOpenCashSession(db);
 
   // --- Modo receber: uma venda foi puxada pelo número ---
@@ -119,10 +126,96 @@ export default async function CaixaPage({
     );
   }
 
+  // --- Modo receber: uma ordem de serviço (o id é o do título a receber) ---
+  if (osParam) {
+    const titulo = await db.financialEntry.findFirst({
+      where: { ...OS_NA_FILA, id: osParam },
+      include: { partner: true, serviceOrder: { include: { items: true } } },
+    });
+    const os = titulo?.serviceOrder;
+    if (!titulo || !os) {
+      return (
+        <div>
+          <PageHeader
+            title="Caixa"
+            action={
+              <Link href="/caixa" className="btn-ghost">
+                ← voltar
+              </Link>
+            }
+          />
+          <p className="card p-6 text-sm text-muted">
+            Esta ordem de serviço não está mais aguardando o caixa.
+          </p>
+        </div>
+      );
+    }
+    const aReceber = Math.round((titulo.valor - titulo.valorPago) * 100) / 100;
+    const jaPago = Math.round((os.total - aReceber) * 100) / 100;
+
+    return (
+      <div>
+        <PageHeader
+          title={`Receber OS nº ${os.numero}`}
+          subtitle={os.tecnico ? `Técnico: ${os.tecnico}` : undefined}
+          action={
+            <div className="flex flex-wrap gap-2">
+              {titulo.status === "ABERTO" && (
+                <form action={tirarOSDoCaixa.bind(null, os.id)}>
+                  <ConfirmButton
+                    message={`Tirar a OS nº ${os.numero} da fila do caixa? Dá para mandar de novo pela tela da OS.`}
+                    className="btn-ghost"
+                  >
+                    Tirar do caixa
+                  </ConfirmButton>
+                </form>
+              )}
+              <Link href="/caixa" className="btn-ghost">
+                ← voltar
+              </Link>
+            </div>
+          }
+        />
+        {jaPago > 0.009 && (
+          <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Total da OS {money(os.total)}, já pago {money(jaPago)}. Falta receber{" "}
+            <strong>{money(aReceber)}</strong>.
+          </p>
+        )}
+        {!sessao ? (
+          <p className="mb-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">
+            O caixa está <strong>fechado</strong>. Para receber esta OS,{" "}
+            <Link href="/caixa" className="font-semibold underline">abra o caixa</Link>{" "}
+            primeiro.
+          </p>
+        ) : (
+          <CaixaReceber
+            os
+            action={receberOS.bind(null, titulo.id, aReceber)}
+            numero={os.numero}
+            pix={await pixDaLoja(db, user.companyId)}
+            clienteNome={titulo.partner?.nome ?? "Consumidor"}
+            partnerId={titulo.partnerId}
+            descontoGeral={os.desconto}
+            acrescimo={0}
+            total={aReceber}
+            items={os.items.map((it) => ({
+              descricao: it.descricao,
+              quantidade: it.quantidade,
+              precoUnit: it.precoUnit,
+              total: it.total,
+              tipo: it.tipo,
+            }))}
+          />
+        )}
+      </div>
+    );
+  }
+
   // --- Modo lista: escolher venda a receber / reimprimir vendas do dia ---
   const inicioDia = inicioDoDia();
 
-  const [abertas, realizadas] = await Promise.all([
+  const [abertas, realizadas, osNaFila, osRecebidas] = await Promise.all([
     db.sale.findMany({
       where: { status: "ABERTA" },
       include: { operador: true, partner: true },
@@ -134,12 +227,46 @@ export default async function CaixaPage({
       orderBy: { finalizadaEm: "desc" },
       take: 50,
     }),
+    db.financialEntry.findMany({
+      where: OS_NA_FILA,
+      include: { partner: true, serviceOrder: { include: { vehicle: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    db.financialEntry.findMany({
+      where: {
+        tipo: "RECEBER",
+        serviceOrderId: { not: null },
+        formaPagamento: { not: null },
+        status: { not: "CANCELADO" },
+        updatedAt: { gte: inicioDia },
+      },
+      include: { partner: true, serviceOrder: true },
+      orderBy: { updatedAt: "desc" },
+      take: 50,
+    }),
   ]);
+  const osRecebida = recebida
+    ? osRecebidas.find((t) => t.serviceOrderId === recebida)
+    : undefined;
   const resumo = sessao ? await resumoSessaoCaixa(db, sessao) : null;
 
   return (
     <div>
-      <PageHeader title="Caixa" subtitle="Receber vendas e imprimir cupons" />
+      <PageHeader title="Caixa" subtitle="Receber vendas e ordens de serviço" />
+      {osRecebida && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800">
+          <span>
+            <b>{osRecebida.descricao} recebida.</b> {osRecebida.formaPagamento}
+          </span>
+          <a
+            href={`/ordens-servico/${recebida}/imprimir`}
+            target="_blank"
+            className="btn-ghost px-3 py-1 text-xs"
+          >
+            Imprimir OS
+          </a>
+        </div>
+      )}
       {imprimir && <AutoImprimirCupom vendaId={imprimir} />}
 
       {sessao && resumo ? (
@@ -218,15 +345,41 @@ export default async function CaixaPage({
 
       <section className="mb-10">
         <h2 className="mb-3 font-semibold">
-          Aguardando caixa ({abertas.length})
+          Aguardando caixa ({abertas.length + osNaFila.length})
         </h2>
-        {abertas.length === 0 ? (
+        {abertas.length + osNaFila.length === 0 ? (
           <p className="card p-4 text-sm text-muted">
-            Nenhuma venda aguardando. As vendas que o vendedor salva “para o
-            caixa” aparecem aqui.
+            Nada aguardando. As vendas que o vendedor salva “para o caixa” e as
+            ordens de serviço mandadas para o caixa aparecem aqui.
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {osNaFila.map((t) => (
+              <Link
+                key={t.id}
+                href={`/caixa?os=${t.id}`}
+                className="card flex items-center justify-between p-4 hover:border-primary"
+              >
+                <div>
+                  <p className="text-lg font-bold">🔧 {t.descricao}</p>
+                  <p className="text-xs text-muted">
+                    {[
+                      t.partner?.nome ?? "Consumidor",
+                      t.serviceOrder?.vehicle?.modelo,
+                      t.serviceOrder?.vehicle?.placa,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-semibold">{money(t.valor - t.valorPago)}</p>
+                  <span className="btn-primary mt-1 inline-block px-3 py-1 text-xs">
+                    Receber
+                  </span>
+                </div>
+              </Link>
+            ))}
             {abertas.map((v) => (
               <Link
                 key={v.id}
@@ -251,6 +404,40 @@ export default async function CaixaPage({
           </div>
         )}
       </section>
+
+      {osRecebidas.length > 0 && (
+        <section className="mb-10">
+          <h2 className="mb-3 font-semibold">Ordens de serviço recebidas hoje</h2>
+          <div className="card divide-y divide-border">
+            {osRecebidas.map((t) => (
+              <div key={t.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+                <span className="text-muted">
+                  <b className="text-foreground">{t.descricao}</b>
+                  {t.partner ? ` · ${t.partner.nome}` : ""} · {t.formaPagamento}
+                </span>
+                <span className="flex shrink-0 items-center gap-3">
+                  <span className="font-medium">{money(t.valor)}</span>
+                  {can(user, "ordens_servico") && (
+                    <Link
+                      href={`/ordens-servico/${t.serviceOrderId}`}
+                      className="btn-ghost px-3 py-1 text-xs"
+                    >
+                      Abrir
+                    </Link>
+                  )}
+                  <a
+                    href={`/ordens-servico/${t.serviceOrderId}/imprimir`}
+                    target="_blank"
+                    className="btn-ghost px-3 py-1 text-xs"
+                  >
+                    Imprimir
+                  </a>
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section>
         <h2 className="mb-3 font-semibold">Vendas realizadas hoje</h2>

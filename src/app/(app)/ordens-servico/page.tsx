@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireDb } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { money, date } from "@/lib/format";
+import { cobrancaDaOS } from "@/lib/os-caixa";
 import { OSStatusBadge } from "./OSStatusBadge";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { deleteServiceOrder } from "./actions";
@@ -9,6 +10,26 @@ import { LinhaLink } from "@/components/LinhaLink";
 import { BuscaAoDigitar } from "@/components/BuscaAoDigitar";
 
 export const dynamic = "force-dynamic";
+
+/** Situação do pagamento ao lado do status (só depois do serviço pronto). */
+function BadgePagamento({
+  status,
+  titulos,
+}: {
+  status: string;
+  titulos: { status: string; formaPagamento: string | null }[];
+}) {
+  if (!["CONCLUIDA", "ENTREGUE"].includes(status)) return null;
+  const { titulo, naFila } = cobrancaDaOS(titulos);
+  const [texto, cls] = !titulo
+    ? ["falta cobrar", "bg-red-100 text-red-700"]
+    : naFila
+      ? ["no caixa", "bg-amber-100 text-amber-700"]
+      : titulo.status === "PAGO"
+        ? ["paga", "bg-green-100 text-green-700"]
+        : ["a receber", "bg-amber-100 text-amber-700"];
+  return <span className={`badge ml-1 ${cls}`}>{texto}</span>;
+}
 
 export default async function OrdensServicoPage({
   searchParams,
@@ -43,6 +64,7 @@ export default async function OrdensServicoPage({
       partner: true,
       vehicle: true,
       invoices: { select: { status: true } },
+      financialEntries: { select: { status: true, formaPagamento: true } },
       _count: { select: { items: true } },
     },
     orderBy: { numero: "desc" },
@@ -142,6 +164,7 @@ export default async function OrdensServicoPage({
                 <td className="td text-right font-medium">{money(os.total)}</td>
                 <td className="td">
                   <OSStatusBadge status={os.status} />
+                  <BadgePagamento status={os.status} titulos={os.financialEntries} />
                 </td>
                 <td className="td text-right">
                   {["ORCAMENTO", "CANCELADA"].includes(os.status) &&

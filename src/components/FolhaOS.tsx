@@ -1,5 +1,6 @@
-import type { Company, Partner, ServiceOrder, ServiceOrderItem, Vehicle } from "@prisma/client";
+import type { Company, FinancialEntry, Partner, ServiceOrder, ServiceOrderItem, Vehicle } from "@prisma/client";
 import { money, dateTime, date } from "@/lib/format";
+import { cobrancaDaOS } from "@/lib/os-caixa";
 
 export type OSCompleta = ServiceOrder & {
   partner: Partner | null;
@@ -8,7 +9,19 @@ export type OSCompleta = ServiceOrder & {
 };
 
 /** Folha da OS do jeito que sai na impressão (usada na impressão e no link do cliente). */
-export function FolhaOS({ os, company }: { os: OSCompleta; company: Company | null }) {
+export function FolhaOS({
+  os,
+  company,
+  titulos = [],
+}: {
+  os: OSCompleta;
+  company: Company | null;
+  /** títulos a receber da OS: com pagamento feito, a folha mostra como foi pago */
+  titulos?: FinancialEntry[];
+}) {
+  const { titulo, naFila } = cobrancaDaOS(titulos);
+  const pagamento = titulo && !naFila ? titulo : null;
+  const falta = pagamento ? pagamento.valor - pagamento.valorPago : 0;
   const pecas = os.items.filter((i) => i.tipo === "PECA");
   const servicos = os.items.filter((i) => i.tipo === "SERVICO");
   const rascunho = os.status === "ORCAMENTO";
@@ -128,6 +141,23 @@ export function FolhaOS({ os, company }: { os: OSCompleta; company: Company | nu
           <span>{money(os.total)}</span>
         </div>
       </div>
+
+      {pagamento && (
+        <div className="mt-3 border border-black p-2">
+          <p>
+            <b>Pagamento:</b> {pagamento.formaPagamento ?? "recebido"} · pago{" "}
+            {money(pagamento.valorPago)}
+          </p>
+          {falta > 0.009 && (
+            <p>
+              Reconheço os serviços e peças acima e me comprometo a pagar o valor de{" "}
+              <b>{money(falta)}</b> no crediário até <b>{date(pagamento.vencimento)}</b>.
+              {" "}Nome: {os.partner?.nome ?? "______________________"} · CPF:{" "}
+              {os.partner?.cpfCnpj?.trim() || "______________________"}
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="mt-12 flex justify-between">
         <div className="w-64 border-t border-black pt-1 text-center">

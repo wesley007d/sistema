@@ -7,6 +7,7 @@ import { Field, SelectField } from "@/components/Field";
 import { money, date } from "@/lib/format";
 import { getDefaultCashAccount } from "@/lib/finance";
 import { baixarTitulo, criarTitulo } from "../actions";
+import { FILTRO_CREDIARIO } from "@/lib/os-caixa";
 import { hojeISO } from "@/lib/fuso";
 import { LinhaLink } from "@/components/LinhaLink";
 import { BuscaAoDigitar } from "@/components/BuscaAoDigitar";
@@ -48,7 +49,7 @@ export default async function TitulosPage({
     // clientes devendo no crediário (venda com pagamento em crediário, ainda em aberto)
     where.tipo = "RECEBER";
     where.status = { in: ["ABERTO", "PARCIAL"] };
-    where.sale = { payments: { some: { forma: "CREDIARIO" } } };
+    where.OR = FILTRO_CREDIARIO;
   }
   if (f === "vencidos") {
     where.status = { in: ["ABERTO", "PARCIAL"] };

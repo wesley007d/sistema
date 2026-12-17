@@ -12,7 +12,13 @@ function isoLocal(d: Date) {
  * pagamento em crediário; vai no form como `vencimentoCrediario` (yyyy-mm-dd).
  * A assinatura do cliente é a punho, no cupom impresso.
  */
-export function VencimentoCrediario({ valor }: { valor: number }) {
+export function VencimentoCrediario({
+  valor,
+  papel = "o cupom",
+}: {
+  valor: number;
+  papel?: "o cupom" | "a OS";
+}) {
   const [data, setData] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 30);
@@ -38,7 +44,7 @@ export function VencimentoCrediario({ valor }: { valor: number }) {
         />
       </div>
       <p className="text-xs">
-        ✍ Imprima o cupom: ele sai com o termo do crediário e o espaço para o
+        ✍ Imprima {papel}: sai com o termo do crediário e o espaço para o
         cliente <strong>assinar a punho</strong>.
       </p>
     </div>

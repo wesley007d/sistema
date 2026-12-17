@@ -328,7 +328,13 @@ async function aplicarAutorizacao(
       }
     }
 
-    // Conta a receber
+    // Conta a receber (nota de OS que já está no caixa/paga não cobra de novo)
+    const cobradaPelaOS = invoice.serviceOrderId
+      ? await tx.financialEntry.count({
+          where: { serviceOrderId: invoice.serviceOrderId, status: { not: "CANCELADO" } },
+        })
+      : 0;
+    if (cobradaPelaOS > 0) return;
     await tx.financialEntry.create({
       data: {
         companyId: user.companyId,
