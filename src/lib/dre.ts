@@ -89,12 +89,19 @@ export async function montarDre(db: ScopedDb, p: Period): Promise<Dre> {
       }),
       db.stockMovement.findMany({
         where: {
-          tipo: "SAIDA",
-          origem: { in: ["VENDA", "OS"] },
           createdAt: range,
-          ...naoCancelada,
+          AND: [
+            {
+              OR: [
+                { tipo: "SAIDA", origem: { in: ["VENDA", "OS"] } },
+                // peça tirada de uma OS já concluída: voltou, não é custo
+                { tipo: "ENTRADA", origem: "DEVOLUCAO" },
+              ],
+            },
+            naoCancelada,
+          ],
         },
-        select: { quantidade: true, custoUnit: true },
+        select: { tipo: true, quantidade: true, custoUnit: true },
       }),
       db.cashTransaction.findMany({
         where: { tipo: "SAIDA", data: range, cancelado: false },
@@ -115,7 +122,12 @@ export async function montarDre(db: ScopedDb, p: Period): Promise<Dre> {
   );
   const receitaLiquida = r2(receitaBruta - impostos);
 
-  const cmv = r2(cmvMov.reduce((s, m) => s + m.quantidade * m.custoUnit, 0));
+  const cmv = r2(
+    cmvMov.reduce(
+      (s, m) => s + (m.tipo === "ENTRADA" ? -1 : 1) * m.quantidade * m.custoUnit,
+      0,
+    ),
+  );
   const lucroBruto = r2(receitaLiquida - cmv);
 
   const gruposMap = new Map<string, number>();

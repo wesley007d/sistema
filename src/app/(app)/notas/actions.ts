@@ -328,13 +328,18 @@ async function aplicarAutorizacao(
       }
     }
 
-    // Conta a receber (nota de OS que já está no caixa/paga não cobra de novo)
-    const cobradaPelaOS = invoice.serviceOrderId
+    // Conta a receber: se a venda ou a OS desta nota já tem a sua cobrança
+    // (paga ou em aberto), a nota não cobra de novo.
+    const origens = [
+      ...(invoice.saleId ? [{ saleId: invoice.saleId }] : []),
+      ...(invoice.serviceOrderId ? [{ serviceOrderId: invoice.serviceOrderId }] : []),
+    ];
+    const jaCobrada = origens.length
       ? await tx.financialEntry.count({
-          where: { serviceOrderId: invoice.serviceOrderId, status: { not: "CANCELADO" } },
+          where: { tipo: "RECEBER", status: { not: "CANCELADO" }, OR: origens },
         })
       : 0;
-    if (cobradaPelaOS > 0) return;
+    if (jaCobrada > 0) return;
     await tx.financialEntry.create({
       data: {
         companyId: user.companyId,

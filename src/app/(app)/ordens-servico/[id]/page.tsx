@@ -10,13 +10,13 @@ import { OSStatusBadge, OS_FLUXO } from "../OSStatusBadge";
 import { StatusBadge } from "../../notas/StatusBadge";
 import { OSEditor } from "./OSEditor";
 import { CancelarOSForm } from "./CancelarOSForm";
+import { FaturarOSForm } from "./FaturarOSForm";
 import { EscolherCliente } from "@/components/EscolherCliente";
 import { linkWhatsapp, numeroWhatsapp } from "@/lib/whatsapp-orcamento";
 import { FolhaOS } from "@/components/FolhaOS";
 import { EnviarImagemWhatsapp } from "@/components/EnviarImagemWhatsapp";
 import {
   deleteServiceOrder,
-  faturarOS,
   mandarOSParaCaixa,
   saveServiceOrder,
   setOSCliente,
@@ -339,27 +339,11 @@ export default async function OSDetalhePage({
             <section className="card p-5">
               <h2 className="mb-3 font-semibold">Faturar</h2>
               {podeFaturar ? (
-                <form action={faturarOS.bind(null, id)} className="space-y-2 text-sm">
-                  {temServicos && !jaFaturouNfse && (
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" name="gerarNfse" value="1" defaultChecked />
-                      Gerar NFS-e (serviços)
-                    </label>
-                  )}
-                  {temPecas && !jaFaturouNfe && (
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" name="gerarNfe" value="1" defaultChecked />
-                      Gerar NF-e (peças)
-                    </label>
-                  )}
-                  <SubmitButton className="btn-primary w-full">
-                    Gerar nota(s)
-                  </SubmitButton>
-                  <p className="text-xs text-muted">
-                    As notas são criadas como rascunho e vinculadas à OS. Emita na
-                    tela da nota.
-                  </p>
-                </form>
+                <FaturarOSForm
+                  id={id}
+                  podeNfse={temServicos && !jaFaturouNfse}
+                  podeNfe={temPecas && !jaFaturouNfe}
+                />
               ) : (
                 <p className="text-sm text-muted">Nada a faturar no momento.</p>
               )}

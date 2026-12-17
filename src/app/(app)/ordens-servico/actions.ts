@@ -68,6 +68,51 @@ async function baixarPecasOS(tx: Tx, companyId: string, osId: string) {
   });
 }
 
+/**
+ * OS já concluída (peças baixadas) e editada: acerta no estoque só a diferença
+ * entre as peças de antes e as de agora.
+ */
+async function ajustarPecasOS(
+  tx: Tx,
+  companyId: string,
+  os: { id: string; numero: number },
+  antes: { tipo: string; productId: string | null; quantidade: number }[],
+  depois: { tipo: string; productId: string | null; quantidade: number }[],
+) {
+  const saiu = new Map<string, number>(); // produto → quanto falta sair (+) ou voltar (−)
+  const somar = (itens: typeof antes, sinal: number) => {
+    for (const it of itens) {
+      if (it.tipo !== "PECA" || !it.productId) continue;
+      saiu.set(it.productId, (saiu.get(it.productId) ?? 0) + sinal * it.quantidade);
+    }
+  };
+  somar(antes, -1);
+  somar(depois, 1);
+  for (const [productId, bruto] of [...saiu].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const dif = Math.round(bruto * 1000) / 1000;
+    if (dif === 0) continue;
+    const existe = await tx.product.findUnique({ where: { id: productId } });
+    if (!existe) continue;
+    const p = await tx.product.update({
+      where: { id: productId },
+      data: { estoque: { decrement: dif } },
+    });
+    await tx.stockMovement.create({
+      data: {
+        companyId,
+        productId,
+        tipo: dif > 0 ? "SAIDA" : "ENTRADA",
+        quantidade: Math.abs(dif),
+        custoUnit: p.precoCusto,
+        saldoApos: p.estoque,
+        origem: dif > 0 ? "OS" : "DEVOLUCAO",
+        origemId: os.id,
+        observacao: `OS nº ${os.numero} alterada depois de concluída`,
+      },
+    });
+  }
+}
+
 async function estornarPecasOS(tx: Tx, companyId: string, osId: string) {
   const os = await tx.serviceOrder.findUniqueOrThrow({
     where: { id: osId },
@@ -206,6 +251,10 @@ export async function saveServiceOrder(id: string, formData: FormData) {
         throw new Error("Tire a OS do caixa antes de diminuir tanto o valor.");
       await tx.financialEntry.update({ where: { id: titulo.id }, data: { valor: novoValor } });
     }
+    if (atual.pecasBaixadas) {
+      const antes = await tx.serviceOrderItem.findMany({ where: { serviceOrderId: id } });
+      await ajustarPecasOS(tx, user.companyId, atual, antes, items);
+    }
     await tx.serviceOrderItem.deleteMany({ where: { serviceOrderId: id } });
     await tx.serviceOrder.update({
       where: { id },
@@ -231,6 +280,7 @@ export async function saveServiceOrder(id: string, formData: FormData) {
   revalidatePath(`/ordens-servico/${id}`);
   revalidatePath("/ordens-servico");
   revalidatePath("/caixa");
+  revalidatePath("/produtos");
 }
 
 export async function setOSCliente(id: string, formData: FormData) {
