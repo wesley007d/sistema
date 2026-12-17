@@ -2,7 +2,6 @@ import type { ScopedDb } from "@/lib/tenant-db";
 import { getDefaultCashAccount } from "@/lib/finance";
 import {
   resumirMovimentos,
-  SANGRIA_FECHAMENTO,
   SELECT_MOVIMENTO,
 } from "@/lib/movimento-caixa";
 
@@ -30,14 +29,14 @@ export interface CaixaResumo {
   /** tudo que entrou: vendas, OS, recebimentos e troco posto no caixa */
   entradas: number;
   despesas: number;
-  /** retiradas feitas durante o turno (sem a do fechamento) */
+  /** retiradas feitas durante o turno */
   sangrias: number;
-  /** retirada feita ao fechar o caixa */
-  sangriaFechamento: number;
+  /** dinheiro recolhido ao fechar o caixa (não é sangria) */
+  recolhido: number;
   transferencias: number;
   /** vendas e recebimentos − despesas: o que o turno deu */
   resultado: number;
-  /** o que devia ter na gaveta na hora de contar (antes da sangria final) */
+  /** o que devia ter na gaveta na hora de contar (antes de recolher) */
   esperado: number;
 }
 
@@ -61,20 +60,15 @@ export async function resumoSessaoCaixa(
     select: SELECT_MOVIMENTO,
   });
   const t = resumirMovimentos(movs);
-  const sangriaFechamento = r2(
-    movs
-      .filter((m) => m.origem === "MANUAL" && m.descricao === SANGRIA_FECHAMENTO)
-      .reduce((s, m) => s + m.valor, 0),
-  );
   return {
     abertura: r2(session.valorAbertura),
     entradas: t.entradas,
     despesas: t.despesas,
-    sangrias: r2(t.sangrias - sangriaFechamento),
-    sangriaFechamento,
+    sangrias: t.sangrias,
+    recolhido: t.fechamentos,
     transferencias: t.transferencias,
     resultado: t.resultado,
-    esperado: r2(session.valorAbertura + t.gaveta + sangriaFechamento),
+    esperado: r2(session.valorAbertura + t.gaveta),
   };
 }
 

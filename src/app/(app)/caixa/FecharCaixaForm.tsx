@@ -83,11 +83,10 @@ export function FecharCaixaForm({
       )}
 
       <label className="flex items-start gap-2">
-        <input type="checkbox" name="sangrarVendido" defaultChecked className="mt-0.5" />
+        <input type="checkbox" name="recolher" defaultChecked className="mt-0.5" />
         <span>
-          Retirar {money(aRetirar)} (o que foi recebido no turno) e deixar só o
-          fundo de {money(abertura)} na gaveta — registra uma sangria, que não diminui
-          o resultado do turno.
+          Recolher {money(aRetirar)} e deixar só o fundo de {money(abertura)} na gaveta.
+          É o fechamento do caixa: não conta como sangria nem como saída.
         </span>
       </label>
 

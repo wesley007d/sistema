@@ -4,6 +4,7 @@ import { can, requireDb } from "@/lib/auth";
 import type { ScopedDb } from "@/lib/tenant-db";
 import { PageHeader } from "@/components/PageHeader";
 import { FinanceNav } from "@/components/FinanceNav";
+import { DetalheSaidas } from "@/components/DetalheSaidas";
 import { money, date } from "@/lib/format";
 import { accountBalance, getDefaultCashAccount } from "@/lib/finance";
 import { resumirMovimentos, SELECT_MOVIMENTO } from "@/lib/movimento-caixa";
@@ -48,7 +49,7 @@ export default async function FinanceiroPainelPage() {
       }),
       db.cashTransaction.findMany({
         where: { data: { gte: inicioDoDia() }, cancelado: false },
-        select: SELECT_MOVIMENTO,
+        select: { ...SELECT_MOVIMENTO, id: true, data: true, cancelado: true },
       }),
     ]);
 
@@ -89,6 +90,8 @@ export default async function FinanceiroPainelPage() {
         />
         <Card title="Compras de peças hoje" value={money(doDia.compras)} />
       </div>
+
+      <DetalheSaidas movs={movHoje} titulo="O que saiu hoje" />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="card">

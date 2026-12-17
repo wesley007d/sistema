@@ -22,7 +22,7 @@ export default async function FechamentoCaixaPage({
 
   const resumo = await resumoSessaoCaixa(db, session);
   const contado = session.valorContado ?? 0;
-  const ficou = Math.round((contado - resumo.sangriaFechamento) * 100) / 100;
+  const ficou = Math.round((contado - resumo.recolhido) * 100) / 100;
   const dif = session.diferenca ?? 0;
 
   return (
@@ -63,11 +63,11 @@ export default async function FechamentoCaixaPage({
             value={money(Math.abs(dif))}
             bold
           />
-          {resumo.sangriaFechamento > 0 && (
+          {resumo.recolhido > 0 && (
             <>
               <Row
-                label="− Sangria de fechamento (retirada)"
-                value={`- ${money(resumo.sangriaFechamento)}`}
+                label="− Recolhido no fechamento"
+                value={`- ${money(resumo.recolhido)}`}
               />
               <Row label="= Ficou na gaveta" value={money(ficou)} bold />
             </>

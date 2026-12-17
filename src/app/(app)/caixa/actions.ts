@@ -11,7 +11,7 @@ import { calcPagamento } from "@/lib/pagamento";
 import { FORMA_LABEL, vencimentoDoTitulo } from "@/lib/crediario";
 import { parseArrayJson, zMoeda } from "@/lib/parse-json";
 import { OS_NA_FILA } from "@/lib/os-caixa";
-import { SANGRIA_FECHAMENTO } from "@/lib/movimento-caixa";
+import { FECHAMENTO_CAIXA } from "@/lib/movimento-caixa";
 
 const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -135,16 +135,16 @@ export async function fecharCaixa(formData: FormData) {
   if (!session) throw new Error("Não há caixa aberto.");
 
   const valorContado = r2(parseNumber(formData.get("valorContado")));
-  const sangrarVendido = formData.get("sangrarVendido") === "on";
+  const recolher = formData.get("recolher") === "on";
 
   const resumo = await resumoSessaoCaixa(db, session);
   const diferenca = r2(valorContado - resumo.esperado);
   const aRetirar = r2(resumo.esperado - session.valorAbertura);
 
-  // mesma hora na sangria e no fechamento, senão ela pode cair fora do turno
+  // mesma hora no valor recolhido e no fechamento, senão ele pode cair fora do turno
   const agora = new Date();
   await db.$transaction(async (tx) => {
-    if (sangrarVendido && aRetirar > 0.001) {
+    if (recolher && aRetirar > 0.001) {
       await tx.cashTransaction.create({
         data: {
           companyId: user.companyId,
@@ -152,8 +152,8 @@ export async function fecharCaixa(formData: FormData) {
           data: agora,
           tipo: "SAIDA",
           valor: aRetirar,
-          descricao: SANGRIA_FECHAMENTO,
-          categoria: "Sangria",
+          descricao: FECHAMENTO_CAIXA,
+          categoria: "Fechamento",
           origem: "MANUAL",
         },
       });

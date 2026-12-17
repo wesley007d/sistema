@@ -3,6 +3,7 @@ import { can, requireDb } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { FinanceNav } from "@/components/FinanceNav";
 import { SubmitButton } from "@/components/SubmitButton";
+import { DetalheSaidas } from "@/components/DetalheSaidas";
 import { Field, SelectField } from "@/components/Field";
 import { money, dateTime } from "@/lib/format";
 import { accountBalanceUntil, getDefaultCashAccount } from "@/lib/finance";
@@ -43,8 +44,8 @@ export default async function CaixaPage({
   });
 
   const delta = (m: (typeof movs)[number]) =>
-    // sangria e troco não mudam o saldo: o dinheiro continua da loja
-    m.cancelado || ["SANGRIA", "SUPRIMENTO"].includes(classeMovimento(m))
+    // sangria, fechamento e troco não mudam o saldo: o dinheiro continua da loja
+    m.cancelado || ["SANGRIA", "FECHAMENTO", "SUPRIMENTO"].includes(classeMovimento(m))
       ? 0
       : m.tipo === "ENTRADA"
         ? m.valor
@@ -127,6 +128,8 @@ export default async function CaixaPage({
           accent="text-primary"
         />
       </div>
+
+      <DetalheSaidas movs={movs} titulo="O que saiu no período" />
 
       <div className="my-6 grid gap-4 lg:grid-cols-2">
         <details className="card p-4">
@@ -232,6 +235,11 @@ export default async function CaixaPage({
                       <span className={`mr-4 ${t.resultado < 0 ? "text-red-600" : "text-green-700"}`}>
                         = Resultado do dia {money(t.resultado)}
                       </span>
+                      {t.fechamentos > 0 && (
+                        <span className="mr-4 font-normal text-muted">
+                          Caixa fechado: recolhido {money(t.fechamentos)}
+                        </span>
+                      )}
                       {t.compras > 0 && (
                         <span className="mr-4 font-normal text-muted">
                           Compras de peças {money(t.compras)}
@@ -255,7 +263,9 @@ export default async function CaixaPage({
                     </p>
                   )}
                 </td>
-                <td className="td text-muted">{m.categoria ?? "—"}</td>
+                <td className="td text-muted">
+                  {classeMovimento(m) === "FECHAMENTO" ? "Fechamento" : (m.categoria ?? "—")}
+                </td>
                 <td className="td text-muted">
                   {m.settlement?.formaPagamento ?? m.forma ?? "—"}
                 </td>
@@ -296,7 +306,9 @@ export default async function CaixaPage({
 }
 
 /** "Baixa: X" vira "Recebido: X" / "Pago: X", mais fácil de entender. */
-function textoMovimento(m: { tipo: string; descricao: string }) {
+function textoMovimento(m: Parameters<typeof classeMovimento>[0] & { valor: number }) {
+  if (classeMovimento(m) === "FECHAMENTO")
+    return `Fechamento de caixa — recolhido ${money(m.valor)}`;
   return m.descricao.replace(/^Baixa: /, m.tipo === "ENTRADA" ? "Recebido: " : "Pago: ");
 }
 
