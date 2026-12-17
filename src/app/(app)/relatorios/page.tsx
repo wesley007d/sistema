@@ -6,6 +6,7 @@ import { money, num } from "@/lib/format";
 import { resolvePeriod } from "@/lib/period";
 import { montarDre } from "@/lib/dre";
 import { diaISO } from "@/lib/fuso";
+import { resumirMovimentos, SELECT_MOVIMENTO } from "@/lib/movimento-caixa";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function RelatoriosPainelPage({
       : "";
   const range = { gte: period.de, lte: period.ate };
 
-  const [vendas, os, dre, entradas, saidas, porDia] = await Promise.all([
+  const [vendas, os, dre, movs, porDia] = await Promise.all([
     db.sale.aggregate({
       _sum: { total: true },
       _count: true,
@@ -36,13 +37,9 @@ export default async function RelatoriosPainelPage({
       where: { status: { in: ["CONCLUIDA", "ENTREGUE"] }, concluidaEm: range },
     }),
     montarDre(db, period),
-    db.cashTransaction.aggregate({
-      _sum: { valor: true },
-      where: { tipo: "ENTRADA", data: range, cancelado: false },
-    }),
-    db.cashTransaction.aggregate({
-      _sum: { valor: true },
-      where: { tipo: "SAIDA", data: range, cancelado: false },
+    db.cashTransaction.findMany({
+      where: { data: range, cancelado: false },
+      select: SELECT_MOVIMENTO,
     }),
     db.sale.findMany({
       where: { status: "FINALIZADA", finalizadaEm: range },
@@ -50,6 +47,7 @@ export default async function RelatoriosPainelPage({
     }),
   ]);
 
+  const caixa = resumirMovimentos(movs);
   const nVendas = vendas._count;
   const fatVendas = vendas._sum.total ?? 0;
   const ticket = nVendas ? fatVendas / nVendas : 0;
@@ -101,17 +99,23 @@ export default async function RelatoriosPainelPage({
           <dl className="space-y-1 text-sm">
             <div className="flex justify-between">
               <span className="text-muted">Entradas</span>
-              <span className="text-green-700">{money(entradas._sum.valor ?? 0)}</span>
+              <span className="text-green-700">{money(caixa.entradas)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted">Saídas</span>
-              <span className="text-red-600">{money(saidas._sum.valor ?? 0)}</span>
+              <span className="text-muted">Saídas (despesas e sangrias)</span>
+              <span className="text-red-600">{money(caixa.saidas)}</span>
             </div>
             <div className="flex justify-between border-t border-border pt-1 font-bold">
-              <span>Resultado de caixa</span>
-              <span>
-                {money((entradas._sum.valor ?? 0) - (saidas._sum.valor ?? 0))}
-              </span>
+              <span>Resultado (vendas − despesas)</span>
+              <span>{money(caixa.resultado)}</span>
+            </div>
+            <div className="flex justify-between pt-1">
+              <span className="text-muted">Compras de peças (só no saldo)</span>
+              <span>{money(caixa.compras)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted">Sangrias (já somadas nas saídas)</span>
+              <span className="text-amber-700">{money(caixa.sangrias)}</span>
             </div>
           </dl>
           <p className="mt-2 text-xs text-muted">

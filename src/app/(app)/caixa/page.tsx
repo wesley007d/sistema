@@ -282,6 +282,19 @@ export default async function CaixaPage({
             </div>
             <p className="text-right">
               <span className="block text-xs uppercase text-muted">
+                Resultado do turno
+              </span>
+              <span
+                className={`text-xl font-bold ${
+                  resumo.resultado < 0 ? "text-red-600" : "text-green-700"
+                }`}
+              >
+                {money(resumo.resultado)}
+              </span>
+              <span className="block text-xs text-muted">vendas − despesas</span>
+            </p>
+            <p className="text-right">
+              <span className="block text-xs uppercase text-muted">
                 Esperado na gaveta
               </span>
               <span className="text-xl font-bold">{money(resumo.esperado)}</span>
@@ -292,10 +305,7 @@ export default async function CaixaPage({
               Fechar caixa
             </summary>
             <FecharCaixaForm
-              abertura={resumo.abertura}
-              entradas={resumo.entradas}
-              saidas={resumo.saidas}
-              esperado={resumo.esperado}
+              resumo={resumo}
             />
           </details>
         </div>

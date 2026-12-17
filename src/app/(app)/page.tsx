@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FILTRO_CREDIARIO } from "@/lib/os-caixa";
+import { sangriasForaDoSaldo } from "@/lib/finance";
 import { redirect } from "next/navigation";
 import { money, num, dateTime, date } from "@/lib/format";
 import { can, requireDb } from "@/lib/auth";
@@ -127,7 +128,8 @@ export default async function DashboardPage() {
   const saldoCaixa =
     (contasAgg._sum.saldoInicial ?? 0) +
     (caixaAgg.find((c) => c.tipo === "ENTRADA")?._sum.valor ?? 0) -
-    (caixaAgg.find((c) => c.tipo === "SAIDA")?._sum.valor ?? 0);
+    (caixaAgg.find((c) => c.tipo === "SAIDA")?._sum.valor ?? 0) +
+    (await sangriasForaDoSaldo(db, {}));
   const fatMes = (vendasMes._sum.total ?? 0) + (osMes._sum.total ?? 0);
 
   // série 14 dias

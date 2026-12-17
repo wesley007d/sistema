@@ -163,7 +163,17 @@ export async function cancelarTitulo(entryId: string) {
 export async function criarMovimentoCaixa(formData: FormData) {
   const { user, db } = await requireDbAnyPermission(FIN_OU_CAIXA);
   const accountId = str(formData.get("accountId"));
-  const tipo = str(formData.get("tipo")) === "SAIDA" ? "SAIDA" : "ENTRADA";
+  const escolha = str(formData.get("tipo"));
+  const tipo = ["SAIDA", "SANGRIA", "COMPRA"].includes(escolha) ? "SAIDA" : "ENTRADA";
+  // sangria, suprimento e compra ficam marcados na categoria (ver movimento-caixa.ts)
+  const categoria =
+    escolha === "SANGRIA"
+      ? "Sangria"
+      : escolha === "SUPRIMENTO"
+        ? "Suprimento"
+        : escolha === "COMPRA"
+          ? "Compras"
+          : optStr(formData.get("categoria"));
   const valor = parseNumber(formData.get("valor"));
   const descricao = str(formData.get("descricao"));
   const dataStr = str(formData.get("data"));
@@ -177,7 +187,7 @@ export async function criarMovimentoCaixa(formData: FormData) {
       tipo,
       valor: r2(valor),
       descricao,
-      categoria: optStr(formData.get("categoria")),
+      categoria,
       forma: optStr(formData.get("forma")),
       data: dataDoFormulario(dataStr),
       origem: "MANUAL",

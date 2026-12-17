@@ -1,4 +1,5 @@
 import type { ScopedTx } from "@/lib/tenant-db";
+import { FILTRO_FORA_DO_SALDO } from "@/lib/movimento-caixa";
 
 type Tx = ScopedTx;
 
@@ -16,6 +17,23 @@ export async function getDefaultCashAccount(companyId: string, tx: Tx) {
   });
 }
 
+/**
+ * Sangria e suprimento não mudam o saldo (o dinheiro continua da loja): devolve
+ * o que somar ao total de entradas − saídas para desfazer o efeito deles.
+ */
+export async function sangriasForaDoSaldo(
+  tx: Tx,
+  where: { accountId?: string; data?: { lt: Date } },
+) {
+  const agg = await tx.cashTransaction.groupBy({
+    by: ["tipo"],
+    where: { ...where, cancelado: false, ...FILTRO_FORA_DO_SALDO },
+    _sum: { valor: true },
+  });
+  const soma = (tipo: string) => agg.find((a) => a.tipo === tipo)?._sum.valor ?? 0;
+  return soma("SAIDA") - soma("ENTRADA");
+}
+
 /** Saldo atual de uma conta = saldo inicial + entradas - saidas */
 export async function accountBalance(accountId: string, tx: Tx) {
   const acc = await tx.cashAccount.findUniqueOrThrow({ where: { id: accountId } });
@@ -26,7 +44,9 @@ export async function accountBalance(accountId: string, tx: Tx) {
   });
   const entrada = agg.find((a) => a.tipo === "ENTRADA")?._sum.valor ?? 0;
   const saida = agg.find((a) => a.tipo === "SAIDA")?._sum.valor ?? 0;
-  return r2(acc.saldoInicial + entrada - saida);
+  return r2(
+    acc.saldoInicial + entrada - saida + (await sangriasForaDoSaldo(tx, { accountId })),
+  );
 }
 
 /** Saldo de uma conta ate (exclusive) uma data */
@@ -43,7 +63,12 @@ export async function accountBalanceUntil(
   });
   const entrada = agg.find((a) => a.tipo === "ENTRADA")?._sum.valor ?? 0;
   const saida = agg.find((a) => a.tipo === "SAIDA")?._sum.valor ?? 0;
-  return r2(acc.saldoInicial + entrada - saida);
+  return r2(
+    acc.saldoInicial +
+      entrada -
+      saida +
+      (await sangriasForaDoSaldo(tx, { accountId, data: { lt: until } })),
+  );
 }
 
 /** Recalcula status/valorPago de um titulo a partir das suas baixas */

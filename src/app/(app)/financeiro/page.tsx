@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { FinanceNav } from "@/components/FinanceNav";
 import { money, date } from "@/lib/format";
 import { accountBalance, getDefaultCashAccount } from "@/lib/finance";
+import { resumirMovimentos, SELECT_MOVIMENTO } from "@/lib/movimento-caixa";
+import { inicioDoDia } from "@/lib/fuso";
 
 export const dynamic = "force-dynamic";
 
@@ -44,15 +46,13 @@ export default async function FinanceiroPainelPage() {
         orderBy: { vencimento: "asc" },
         take: 12,
       }),
-      db.cashTransaction.groupBy({
-        by: ["tipo"],
-        where: { data: { gte: hoje }, cancelado: false },
-        _sum: { valor: true },
+      db.cashTransaction.findMany({
+        where: { data: { gte: inicioDoDia() }, cancelado: false },
+        select: SELECT_MOVIMENTO,
       }),
     ]);
 
-  const entradasHoje = movHoje.find((m) => m.tipo === "ENTRADA")?._sum.valor ?? 0;
-  const saidasHoje = movHoje.find((m) => m.tipo === "SAIDA")?._sum.valor ?? 0;
+  const doDia = resumirMovimentos(movHoje);
 
   return (
     <div>
@@ -79,9 +79,15 @@ export default async function FinanceiroPainelPage() {
         />
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Card title="Entradas hoje" value={money(entradasHoje)} accent="text-green-700" />
-        <Card title="Saídas hoje" value={money(saidasHoje)} accent="text-red-600" />
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card title="Entradas hoje" value={money(doDia.entradas)} accent="text-green-700" />
+        <Card title="Saídas hoje" value={money(doDia.saidas)} accent="text-red-600" />
+        <Card
+          title="Resultado hoje"
+          value={money(doDia.resultado)}
+          accent={doDia.resultado < 0 ? "text-red-600" : "text-green-700"}
+        />
+        <Card title="Compras de peças hoje" value={money(doDia.compras)} />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">

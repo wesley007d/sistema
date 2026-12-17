@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { money } from "@/lib/format";
+import type { CaixaResumo } from "@/lib/caixa";
 import { fecharCaixa } from "./actions";
 
 function Btn() {
@@ -15,16 +16,11 @@ function Btn() {
 }
 
 export function FecharCaixaForm({
-  abertura,
-  entradas,
-  saidas,
-  esperado,
+  resumo,
 }: {
-  abertura: number;
-  entradas: number;
-  saidas: number;
-  esperado: number;
+  resumo: CaixaResumo;
 }) {
+  const { abertura, entradas, despesas, sangrias, transferencias, resultado, esperado } = resumo;
   const [contado, setContado] = useState("");
   const n = Number(contado.replace(",", "."));
   const temContado = contado.trim() !== "" && Number.isFinite(n);
@@ -35,12 +31,21 @@ export function FecharCaixaForm({
     <form action={fecharCaixa} className="mt-3 space-y-3 text-sm">
       <div className="rounded-md border border-border">
         <Linha rotulo="Fundo de abertura" valor={money(abertura)} />
-        <Linha rotulo="+ Entradas do caixa (vendas à vista, suprimentos)" valor={money(entradas)} />
-        <Linha rotulo="− Saídas (sangrias, despesas)" valor={`- ${money(saidas)}`} />
+        <Linha rotulo="+ Entradas (vendas, OS, recebimentos, troco)" valor={money(entradas)} />
+        <Linha rotulo="− Saídas: despesas" valor={`- ${money(despesas)}`} />
+        <Linha rotulo="− Saídas: sangrias" valor={`- ${money(sangrias)}`} />
+        {transferencias !== 0 && (
+          <Linha rotulo="+ Transferências entre contas" valor={money(transferencias)} />
+        )}
         <div className="flex justify-between border-t border-border px-3 py-2 font-bold">
           <span>= Esperado na gaveta</span>
           <span>{money(esperado)}</span>
         </div>
+      </div>
+
+      <div className="flex justify-between rounded-md bg-green-50 px-3 py-2 font-bold text-green-800">
+        <span>Resultado do turno (vendas − despesas)</span>
+        <span>{money(resultado)}</span>
       </div>
 
       <div>
@@ -81,7 +86,8 @@ export function FecharCaixaForm({
         <input type="checkbox" name="sangrarVendido" defaultChecked className="mt-0.5" />
         <span>
           Retirar {money(aRetirar)} (o que foi recebido no turno) e deixar só o
-          fundo de {money(abertura)} na gaveta — registra uma sangria.
+          fundo de {money(abertura)} na gaveta — registra uma sangria, que não diminui
+          o resultado do turno.
         </span>
       </label>
 

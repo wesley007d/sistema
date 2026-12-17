@@ -1,5 +1,6 @@
 import type { ScopedDb } from "@/lib/tenant-db";
 import type { Period } from "@/lib/period";
+import { classeMovimento, SELECT_MOVIMENTO } from "@/lib/movimento-caixa";
 
 const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -105,7 +106,7 @@ export async function montarDre(db: ScopedDb, p: Period): Promise<Dre> {
       }),
       db.cashTransaction.findMany({
         where: { tipo: "SAIDA", data: range, cancelado: false },
-        select: { valor: true, categoria: true },
+        select: SELECT_MOVIMENTO,
       }),
     ]);
 
@@ -132,6 +133,8 @@ export async function montarDre(db: ScopedDb, p: Period): Promise<Dre> {
 
   const gruposMap = new Map<string, number>();
   for (const t of saidasCaixa) {
+    // sangria/transferência: o dinheiro só mudou de lugar, não é despesa
+    if (classeMovimento(t) !== "SAIDA") continue;
     const g = grupoDespesa(t.categoria);
     if (g === "IGNORAR") continue;
     gruposMap.set(g, r2((gruposMap.get(g) ?? 0) + t.valor));

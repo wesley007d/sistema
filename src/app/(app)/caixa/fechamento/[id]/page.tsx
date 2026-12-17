@@ -22,6 +22,7 @@ export default async function FechamentoCaixaPage({
 
   const resumo = await resumoSessaoCaixa(db, session);
   const contado = session.valorContado ?? 0;
+  const ficou = Math.round((contado - resumo.sangriaFechamento) * 100) / 100;
   const dif = session.diferenca ?? 0;
 
   return (
@@ -46,13 +47,34 @@ export default async function FechamentoCaixaPage({
 
         <div className="mt-4 divide-y divide-border border-y border-border text-sm">
           <Row label="Fundo de abertura" value={money(resumo.abertura)} />
-          <Row label="+ Entradas do caixa" value={money(resumo.entradas)} />
-          <Row label="− Saídas (sangrias, despesas)" value={`- ${money(resumo.saidas)}`} />
+          <Row
+            label="+ Entradas (vendas, OS, recebimentos, troco)"
+            value={money(resumo.entradas)}
+          />
+          <Row label="− Saídas: despesas" value={`- ${money(resumo.despesas)}`} />
+          <Row label="− Saídas: sangrias" value={`- ${money(resumo.sangrias)}`} />
+          {resumo.transferencias !== 0 && (
+            <Row label="+ Transferências entre contas" value={money(resumo.transferencias)} />
+          )}
           <Row label="= Esperado na gaveta" value={money(resumo.esperado)} bold />
           <Row label="Valor contado" value={money(contado)} bold />
           <Row
             label={dif > 0 ? "Sobra" : dif < 0 ? "Falta" : "Diferença"}
             value={money(Math.abs(dif))}
+            bold
+          />
+          {resumo.sangriaFechamento > 0 && (
+            <>
+              <Row
+                label="− Sangria de fechamento (retirada)"
+                value={`- ${money(resumo.sangriaFechamento)}`}
+              />
+              <Row label="= Ficou na gaveta" value={money(ficou)} bold />
+            </>
+          )}
+          <Row
+            label="Resultado do turno (vendas − despesas)"
+            value={money(resumo.resultado)}
             bold
           />
         </div>
