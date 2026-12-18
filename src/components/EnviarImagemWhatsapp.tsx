@@ -51,11 +51,38 @@ export function EnviarImagemWhatsapp({
     }
   }
 
+  async function copiarOuBaixar(blob: Blob) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      setEstado("copiada");
+    } catch {
+      // sem permissão de copiar imagem: baixa o arquivo para anexar
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeArquivo;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setEstado("baixada");
+    }
+  }
+
   async function enviar() {
     setEstado("gerando");
     try {
       const blob = await gerar();
       const arquivo = new File([blob], nomeArquivo, { type: "image/png" });
+      // cliente com número no cadastro, no computador: NÃO usa o Compartilhar
+      // (ele obriga a escolher um contato salvo) — copia a foto e abre a
+      // conversa com o número dele direto no WhatsApp, mesmo sem estar salvo
+      const numero = linkConversa.match(/wa\.me\/(\d+)/)?.[1];
+      const celular = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+      if (numero && !celular) {
+        await copiarOuBaixar(blob);
+        const texto = new URL(linkConversa).searchParams.get("text") ?? "";
+        window.location.href = `whatsapp://send?phone=${numero}&text=${encodeURIComponent(texto)}`;
+        return;
+      }
       // celular e Windows: abre o "Compartilhar" do aparelho com a foto — o
       // WhatsApp instalado aparece na lista e a imagem vai como foto
       if (navigator.canShare?.({ files: [arquivo] })) {
@@ -72,19 +99,7 @@ export function EnviarImagemWhatsapp({
         }
       }
 
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-        setEstado("copiada");
-      } catch {
-        // sem permissão de copiar imagem: baixa o arquivo para anexar
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = nomeArquivo;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
-        setEstado("baixada");
-      }
+      await copiarOuBaixar(blob);
       window.open(linkConversa, "_blank", "noopener");
     } catch {
       setEstado("erro");
