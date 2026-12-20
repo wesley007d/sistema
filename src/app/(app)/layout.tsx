@@ -7,6 +7,7 @@ import { getEmpresaLayout, isOwner, permissionsOf, requireUser } from "@/lib/aut
 import { cssTemaEmpresa } from "@/lib/cor";
 import { MENSALIDADE_PADRAO, situacaoAssinatura } from "@/lib/assinatura";
 import { money } from "@/lib/format";
+import { epocaDeNatal } from "@/lib/natal";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         logoUrl={empresa?.logoUrl ?? null}
         empresaNome={empresa?.nomeFantasia ?? null}
         menuColorido={empresa?.menuColorido ?? false}
+        natal={epocaDeNatal()}
       />
       <main className="flex-1 overflow-y-auto bg-background">
         {avisoAtraso && (

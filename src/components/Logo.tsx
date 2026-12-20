@@ -12,10 +12,13 @@ export function Logo({
   size = "md",
   variant = "color",
   className = "",
+  icone,
 }: {
   size?: keyof typeof SIZES;
   variant?: "color" | "light";
   className?: string;
+  /** substitui a porca sextavada (ex.: bola de Natal no menu) */
+  icone?: React.ReactNode;
 }) {
   const s = SIZES[size];
   const mark = variant === "light" ? "text-white" : "text-primary";
@@ -25,7 +28,7 @@ export function Logo({
   return (
     <span className={`inline-flex items-center font-bold ${s.gap} ${className}`}>
       {/* Porca sextavada — remete a autopeças */}
-      <svg
+      {icone ?? <svg
         viewBox="0 0 24 24"
         className={`${s.icon} ${mark} shrink-0`}
         fill="currentColor"
@@ -36,7 +39,7 @@ export function Logo({
           clipRule="evenodd"
           d="M12 1.5 21.09 6.75 21.09 17.25 12 22.5 2.91 17.25 2.91 6.75 12 1.5ZM17 12A5 5 0 1 1 7 12A5 5 0 0 1 17 12Z"
         />
-      </svg>
+      </svg>}
       <span className={s.text}>
         <span className={brand}>Auto Peças</span>
         <span className={tail}> System</span>

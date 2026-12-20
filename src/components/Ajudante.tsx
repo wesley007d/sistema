@@ -2,14 +2,33 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MessageCircleQuestion, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { Resposta } from "@/lib/ajudante";
 import { sugestoes } from "@/lib/ajudante-sugestoes";
 
 type Conversa = { id: number; pergunta: string; resposta: Resposta | null };
 
-/** Botão "Ajudante" do menu e a janela de perguntas (ver lib/ajudante.ts). */
-export function Ajudante({ allowed, className }: { allowed: string[]; className: string }) {
+/** Carinha do agente: os olhos olham para os lados com o mouse em cima. */
+function Carinha({ clara = false }: { clara?: boolean }) {
+  return (
+    <span className={`carinha-agente ${clara ? "carinha-agente-clara" : ""}`} aria-hidden="true">
+      <span className="carinha-agente-olho" />
+      <span className="carinha-agente-olho" />
+    </span>
+  );
+}
+
+/** Botão "Pergunte ao Agente" do menu e a janela de perguntas (ver lib/ajudante.ts). */
+export function Ajudante({
+  allowed,
+  className,
+  clara = false,
+}: {
+  allowed: string[];
+  className: string;
+  /** menu colorido: carinha branca para não sumir no fundo azul */
+  clara?: boolean;
+}) {
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState("");
   const [conversas, setConversas] = useState<Conversa[]>([]);
@@ -55,27 +74,30 @@ export function Ajudante({ allowed, className }: { allowed: string[]; className:
         type="button"
         onClick={() => setAberto((v) => !v)}
         aria-expanded={aberto}
-        className={className}
+        className={`com-carinha ${className}`}
       >
-        <MessageCircleQuestion className="size-[18px] shrink-0" />
-        Ajudante
+        <Carinha clara={clara} />
+        Pergunte ao Agente
       </button>
 
       {aberto && (
         <section
           role="dialog"
-          aria-label="Ajudante"
+          aria-label="Pergunte ao Agente"
           className="card fixed bottom-4 right-4 z-50 flex max-h-[min(36rem,calc(100vh-2rem))] w-[min(24rem,calc(100vw-2rem))] flex-col text-foreground shadow-xl sm:left-64 sm:right-auto"
         >
           <header className="flex items-center justify-between border-b border-border px-4 py-3">
-            <div>
-              <h2 className="font-semibold">Ajudante</h2>
+            <div className="flex items-center gap-2.5">
+              <Carinha />
+              <div>
+              <h2 className="font-semibold">Pergunte ao Agente</h2>
               <p className="text-xs text-muted">Pergunte sobre a loja ou como usar o sistema</p>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => setAberto(false)}
-              aria-label="Fechar ajudante"
+              aria-label="Fechar"
               className="rounded p-1 text-muted hover:text-foreground"
             >
               <X className="size-5" />
