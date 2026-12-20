@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/Logo";
+import { Ajudante } from "@/components/Ajudante";
 import { NavIcon } from "@/components/NavIcon";
 import { logout } from "@/app/login/actions";
 
@@ -246,6 +247,10 @@ export function Sidebar({
       </nav>
 
       <div className={`shrink-0 border-t p-3 ${t.footBorder}`}>
+        <Ajudante
+          allowed={allowed}
+          className={`mb-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors ${t.itemIdle}`}
+        />
         <Link
           href="/perfil"
           aria-current={pathname === "/perfil" ? "page" : undefined}
