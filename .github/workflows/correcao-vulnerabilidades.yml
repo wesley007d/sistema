@@ -1,0 +1,139 @@
+# Correção automática de vulnerabilidades nas bibliotecas.
+#
+# Todo dia, de madrugada: procura falhas conhecidas (npm audit), aplica só as
+# correções compatíveis (nunca --force), monta o sistema, abre a tela de login
+# com um banco vazio de teste e, se tudo passar, publica na main. A Hostinger
+# faz o deploy a partir do push.
+#
+# Se algum teste falhar, nada é publicado. A execução fica vermelha (e o GitHub
+# avisa por e-mail) também quando sobra falha alta/crítica sem correção segura.
+#
+# Só o package-lock.json pode ser alterado. O código das bibliotecas roda no
+# job "corrigir", que não tem permissão de escrita no repositório.
+
+name: Correção de vulnerabilidades
+
+on:
+  schedule:
+    - cron: "47 5 * * *" # 2h47 BRT
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: correcao-vulnerabilidades
+
+jobs:
+  corrigir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      mudou: ${{ steps.fix.outputs.mudou }}
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: teste
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:teste@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Aplicar correções compatíveis
+        id: fix
+        run: |
+          set -euo pipefail
+          # npm audit fix retorna erro quando sobra algo sem correção; o último
+          # passo é quem trata isso.
+          npm audit fix --package-lock-only --ignore-scripts || true
+          git checkout -- package.json
+          if git diff --quiet -- package-lock.json; then
+            echo "Nada para corrigir."
+            echo "mudou=nao" >> "$GITHUB_OUTPUT"
+          else
+            git diff --stat
+            echo "mudou=sim" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar, montar e testar
+        if: steps.fix.outputs.mudou == 'sim' || github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          npm ci
+          npx tsc --noEmit
+          npm run build
+          npx prisma db push --skip-generate
+          npm start -- -p 3100 > servidor.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf -o /dev/null http://localhost:3100/login; then
+              echo "Tela de login abriu."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat servidor.log
+          exit 1
+
+      - name: Entregar o arquivo corrigido
+        if: steps.fix.outputs.mudou == 'sim'
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-lock
+          path: package-lock.json
+          retention-days: 3
+
+  publicar:
+    needs: corrigir
+    if: needs.corrigir.outputs.mudou == 'sim'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-lock
+      - name: Publicar na main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "Seguranca: correcao automatica de vulnerabilidades"
+          # Se a main mudou enquanto testava, o push é recusado e fica para amanhã.
+          git push origin HEAD:main
+      - name: Conferir se o site continua no ar
+        run: |
+          sleep 420
+          curl -sf --retry 5 --retry-delay 30 --retry-all-errors -o /dev/null \
+            https://sistemanegocios.com.br/login
+
+  avisar:
+    needs: [corrigir, publicar]
+    if: ${{ !cancelled() && needs.corrigir.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Falhar se sobrou vulnerabilidade alta ou crítica
+        run: npm audit --audit-level=high
