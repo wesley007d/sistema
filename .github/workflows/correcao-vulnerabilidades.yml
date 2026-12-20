@@ -75,7 +75,9 @@ jobs:
           npx prisma db push --skip-generate
           npm start -- -p 3100 > servidor.log 2>&1 &
           for i in $(seq 1 30); do
-            if curl -sf -o /dev/null http://localhost:3100/login; then
+            # sem este cabeçalho o sistema só redireciona para https (308)
+            CODIGO="$(curl -s -o /dev/null -w '%{http_code}' -H 'x-forwarded-proto: https' http://localhost:3100/login || true)"
+            if [ "$CODIGO" = "200" ]; then
               echo "Tela de login abriu."
               exit 0
             fi
