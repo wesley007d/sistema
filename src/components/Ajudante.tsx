@@ -5,30 +5,12 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import type { Resposta } from "@/lib/ajudante";
 import { sugestoes } from "@/lib/ajudante-sugestoes";
+import { CarinhaAgente } from "@/components/CarinhaAgente";
 
 type Conversa = { id: number; pergunta: string; resposta: Resposta | null };
 
-/** Carinha do agente: os olhos olham para os lados com o mouse em cima. */
-function Carinha({ clara = false }: { clara?: boolean }) {
-  return (
-    <span className={`carinha-agente ${clara ? "carinha-agente-clara" : ""}`} aria-hidden="true">
-      <span className="carinha-agente-olho" />
-      <span className="carinha-agente-olho" />
-    </span>
-  );
-}
-
 /** Botão "Pergunte ao Agente" do menu e a janela de perguntas (ver lib/ajudante.ts). */
-export function Ajudante({
-  allowed,
-  className,
-  clara = false,
-}: {
-  allowed: string[];
-  className: string;
-  /** menu colorido: carinha branca para não sumir no fundo azul */
-  clara?: boolean;
-}) {
+export function Ajudante({ allowed, className }: { allowed: string[]; className: string }) {
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState("");
   const [conversas, setConversas] = useState<Conversa[]>([]);
@@ -74,9 +56,9 @@ export function Ajudante({
         type="button"
         onClick={() => setAberto((v) => !v)}
         aria-expanded={aberto}
-        className={`com-carinha ${className}`}
+        className={className}
       >
-        <Carinha clara={clara} />
+        <CarinhaAgente />
         Pergunte ao Agente
       </button>
 
@@ -88,7 +70,7 @@ export function Ajudante({
         >
           <header className="flex items-center justify-between border-b border-border px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <Carinha />
+              <CarinhaAgente />
               <div>
               <h2 className="font-semibold">Pergunte ao Agente</h2>
               <p className="text-xs text-muted">Pergunte sobre a loja ou como usar o sistema</p>

@@ -259,7 +259,6 @@ export function Sidebar({
       <div className={`shrink-0 border-t p-3 ${t.footBorder}`}>
         <Ajudante
           allowed={allowed}
-          clara={col}
           className={`mb-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${t.itemIdle}`}
         />
         <Link

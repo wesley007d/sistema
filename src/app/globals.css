@@ -184,27 +184,25 @@ body {
 @media (prefers-reduced-motion: reduce) { .bola-natal { animation: none; } }
 @media print { .bola-natal, .neve-natal { display: none; } }
 
-/* ---------- carinha do "Pergunte ao Agente" (components/Ajudante.tsx) ---------- */
+/* ---------- carinha do "Pergunte ao Agente" (components/CarinhaAgente.tsx) ---------- */
+/* azul fixo, igual em qualquer cor de menu; borda branca separa do menu colorido */
 .carinha-agente {
+  --olho-x: 0px;
+  --olho-y: 0px;
   display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 4px;
-  width: 24px; height: 24px; border-radius: 7px; background: var(--primary);
+  width: 24px; height: 24px; border-radius: 7px;
+  background: #1f6feb; box-shadow: 0 0 0 1.5px #fff;
 }
 .carinha-agente-olho {
   width: 4px; height: 7px; border-radius: 2px; background: #fff;
-  transition: transform 0.2s;
+  transform: translate(var(--olho-x), var(--olho-y));
+  transition: transform 0.12s ease-out;
+  animation: carinha-agente-pisca 5s infinite;
 }
-.carinha-agente-clara { background: #fff; }
-.carinha-agente-clara .carinha-agente-olho { background: var(--primary); }
-.com-carinha:hover .carinha-agente-olho,
-.com-carinha:focus-visible .carinha-agente-olho {
-  animation: carinha-agente-olha 1.6s ease-in-out infinite;
-}
-@keyframes carinha-agente-olha {
-  0%, 100% { transform: translateX(0); }
-  20%, 35% { transform: translateX(-2.5px); }
-  55%, 70% { transform: translateX(2.5px); }
-  82% { transform: translateX(0) scaleY(0.15); }
+@keyframes carinha-agente-pisca {
+  0%, 94%, 100% { scale: 1 1; }
+  96% { scale: 1 0.15; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .com-carinha:hover .carinha-agente-olho { animation: none; }
+  .carinha-agente-olho { animation: none; transition: none; }
 }
