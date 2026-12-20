@@ -115,7 +115,7 @@ function Barras({ dados }: { dados: { rotulo: string; valor: number }[] }) {
   return (
     <div className="flex h-36 items-end gap-1.5">
       {dados.map((d, i) => (
-        <div key={i} className="flex flex-1 flex-col items-center gap-1">
+        <div key={i} className="flex h-full flex-1 flex-col items-center gap-1">
           <div className="flex w-full flex-1 flex-col justify-end">
             <div
               className="w-full rounded-t-sm bg-primary"
