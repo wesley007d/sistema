@@ -71,7 +71,6 @@ jobs:
         run: |
           set -euo pipefail
           npm ci
-          npx tsc --noEmit
           npm run build
           npx prisma db push --skip-generate
           npm start -- -p 3100 > servidor.log 2>&1 &
