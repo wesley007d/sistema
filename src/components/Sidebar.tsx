@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { Ajudante } from "@/components/Ajudante";
-import { BolaNatal } from "@/components/BolaNatal";
 import { NavIcon } from "@/components/NavIcon";
 import { logout } from "@/app/login/actions";
 
@@ -86,7 +85,6 @@ export function Sidebar({
   logoUrl = null,
   empresaNome = null,
   menuColorido = false,
-  natal = false,
 }: {
   userName: string;
   isAdmin: boolean;
@@ -95,8 +93,6 @@ export function Sidebar({
   logoUrl?: string | null;
   empresaNome?: string | null;
   menuColorido?: boolean;
-  /** época de Natal: mostra a bola que faz nevar */
-  natal?: boolean;
 }) {
   const pathname = usePathname();
   const perms = new Set(allowed);
@@ -166,13 +162,8 @@ export function Sidebar({
       className={`flex w-60 shrink-0 flex-col border-r print:hidden ${t.aside}`}
     >
       <div
-        className={`relative flex min-h-14 shrink-0 flex-col items-center justify-center gap-1 border-b py-3 ${natal ? (logoUrl ? "px-11" : "px-2") : "px-4"} ${t.headBorder}`}
+        className={`flex min-h-14 shrink-0 flex-col items-center justify-center gap-1 border-b px-4 py-3 ${t.headBorder}`}
       >
-        {natal && logoUrl && (
-          <span className="absolute left-1.5 top-1.5">
-            <BolaNatal pequena />
-          </span>
-        )}
         {logoUrl ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -190,12 +181,11 @@ export function Sidebar({
             )}
           </>
         ) : col ? (
-          <span className="flex items-center gap-2 text-lg font-bold text-white">
-            {natal && <BolaNatal />}
+          <span className="text-lg font-bold text-white">
             {empresaNome ?? "Auto Peças System"}
           </span>
         ) : (
-          <Logo size="md" className="whitespace-nowrap" icone={natal ? <BolaNatal /> : undefined} />
+          <Logo size="md" />
         )}
       </div>
 
