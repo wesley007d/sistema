@@ -181,7 +181,10 @@ body {
   animation: neve-natal-cai linear forwards;
 }
 @keyframes neve-natal-cai { to { transform: translate(var(--desvio), 105vh); } }
-@media (prefers-reduced-motion: reduce) { .bola-natal { animation: none; } }
+/* pisca-pisca da loja do painel (components/PaisagemAutoPecas.tsx) */
+.pisca-natal { animation: pisca-natal 1.4s ease-in-out infinite; }
+@keyframes pisca-natal { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .bola-natal, .pisca-natal { animation: none; } }
 @media print { .bola-natal, .neve-natal { display: none; } }
 
 /* ---------- carinha do "Pergunte ao Agente" (components/CarinhaAgente.tsx) ---------- */

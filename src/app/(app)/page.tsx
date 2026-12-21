@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { PaisagemAutoPecas } from "@/components/PaisagemAutoPecas";
+import { epocaDeNatal } from "@/lib/natal";
 import { getOpenCashSession } from "@/lib/caixa";
 import { StatusBadge } from "./notas/StatusBadge";
 import { OSStatusBadge } from "./ordens-servico/OSStatusBadge";
@@ -185,7 +186,7 @@ export default async function DashboardPage() {
       {/* faixa de boas-vindas com a fachada da loja */}
       <section className="relative isolate mb-6 min-h-[220px] overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary-soft to-white shadow-sm">
         <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[62%] [mask-image:linear-gradient(to_right,transparent,black_30%)] sm:block">
-          <PaisagemAutoPecas className="h-full w-full" />
+          <PaisagemAutoPecas className="h-full w-full" natal={epocaDeNatal()} />
         </div>
         <div className="relative z-10 max-w-md p-6 sm:p-8">
           <p className="text-sm font-medium text-muted first-letter:uppercase">{dataExtenso}</p>
