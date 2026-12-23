@@ -10,6 +10,7 @@ import {
 } from "@/lib/auth";
 import { bool, optStr, parseNumber, str } from "@/lib/format";
 import { recomputeEntryStatus } from "@/lib/finance";
+import { getOpenCashSession } from "@/lib/caixa";
 
 const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -68,10 +69,22 @@ export async function criarTitulo(formData: FormData) {
 export async function baixarTitulo(entryId: string, formData: FormData) {
   const { user, db } = await requireDbAnyPermission(FIN_OU_CAIXA);
   const valor = parseNumber(formData.get("valor"));
-  const accountId = str(formData.get("accountId"));
+  let accountId = str(formData.get("accountId"));
   const dataStr = str(formData.get("data"));
   const forma = optStr(formData.get("formaPagamento"));
   if (valor <= 0) throw new Error("Informe um valor maior que zero.");
+
+  // Recebimento (crediário, OS a prazo...) sempre entra no caixa aberto de
+  // hoje — nada "por fora": conta do caixa do turno e data/hora de agora.
+  const tipo = (await db.financialEntry.findUnique({ where: { id: entryId }, select: { tipo: true } }))?.tipo;
+  let agora: Date | null = null;
+  if (tipo === "RECEBER") {
+    const sessao = await getOpenCashSession(db);
+    if (!sessao)
+      throw new Error("O caixa está fechado. Abra o caixa (menu Caixa) antes de receber.");
+    accountId = sessao.accountId;
+    agora = new Date();
+  }
   if (!accountId) throw new Error("Selecione a conta.");
 
   await db.$transaction(async (tx) => {
@@ -88,7 +101,7 @@ export async function baixarTitulo(entryId: string, formData: FormData) {
     if (valor > saldo + 0.001)
       throw new Error(`Valor acima do saldo devedor (${saldo.toFixed(2)}).`);
 
-    const data = dataDoFormulario(dataStr);
+    const data = agora ?? dataDoFormulario(dataStr);
     const settlement = await tx.settlement.create({
       data: {
         companyId: user.companyId,
@@ -120,6 +133,7 @@ export async function baixarTitulo(entryId: string, formData: FormData) {
   revalidatePath("/financeiro/titulos");
   revalidatePath(`/financeiro/titulos/${entryId}`);
   revalidatePath("/financeiro/caixa");
+  revalidatePath("/caixa");
 }
 
 export async function estornarBaixa(settlementId: string) {

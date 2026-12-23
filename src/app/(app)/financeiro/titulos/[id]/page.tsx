@@ -8,7 +8,8 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { money, date, dateTime } from "@/lib/format";
 import { hojeISO } from "@/lib/fuso";
 import { pixDaLoja } from "@/lib/pix-loja";
-import { CamposBaixa } from "./CamposBaixa";
+import { AvisoCaixa, CamposBaixa } from "./CamposBaixa";
+import { getOpenCashSession } from "@/lib/caixa";
 import {
   baixarTitulo,
   cancelarTitulo,
@@ -89,20 +90,26 @@ export default async function TituloDetalhePage({
                 action={baixarTitulo.bind(null, id)}
                 className="flex flex-wrap items-end gap-3"
               >
-                <div>
-                  <label className="label">Conta</label>
-                  <select name="accountId" className="input">
-                    {contas.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.nome}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="label">Data</label>
-                  <input name="data" type="date" defaultValue={hojeInput} className="input" />
-                </div>
+                {titulo.tipo === "RECEBER" ? (
+                  <AvisoCaixa aberto={!!(await getOpenCashSession(db))} />
+                ) : (
+                  <>
+                    <div>
+                      <label className="label">Conta</label>
+                      <select name="accountId" className="input">
+                        {contas.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.nome}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="label">Data</label>
+                      <input name="data" type="date" defaultValue={hojeInput} className="input" />
+                    </div>
+                  </>
+                )}
                 <CamposBaixa
                   saldo={saldo}
                   pix={titulo.tipo === "RECEBER" ? await pixDaLoja(db, user.companyId) : null}

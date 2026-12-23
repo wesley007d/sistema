@@ -67,3 +67,16 @@ export function CamposBaixa({
     </>
   );
 }
+
+/** Recebimento entra sempre no caixa aberto de hoje (sem escolher conta/data). */
+export function AvisoCaixa({ aberto }: { aberto: boolean }) {
+  return aberto ? (
+    <p className="self-center rounded bg-green-50 px-2 py-1 text-xs text-green-700">
+      Entra no caixa aberto de hoje
+    </p>
+  ) : (
+    <p className="self-center rounded bg-red-50 px-2 py-1 text-xs text-red-700">
+      Caixa fechado — abra o caixa (menu Caixa) para receber
+    </p>
+  );
+}

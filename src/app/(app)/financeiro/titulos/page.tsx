@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Field, SelectField } from "@/components/Field";
 import { money, date } from "@/lib/format";
 import { getDefaultCashAccount } from "@/lib/finance";
-import { baixarTitulo, criarTitulo } from "../actions";
+import { criarTitulo } from "../actions";
 import { FILTRO_CREDIARIO } from "@/lib/os-caixa";
 import { hojeISO } from "@/lib/fuso";
 import { LinhaLink } from "@/components/LinhaLink";
@@ -74,15 +74,17 @@ export default async function TitulosPage({
       }));
   }
 
-  const [titulos, contas, parceiros] = await Promise.all([
+  const [titulos, parceiros] = await Promise.all([
     db.financialEntry.findMany({
       where,
-      include: { partner: true, settlements: true },
+      include: {
+        partner: true,
+        settlements: true,
+      },
       // mais recentes em cima (o que foi lançado hoje aparece primeiro)
       orderBy: [{ createdAt: "desc" }, { vencimento: "desc" }],
       take: 300,
     }),
-    db.cashAccount.findMany({ where: { ativo: true }, orderBy: { createdAt: "asc" } }),
     db.partner.findMany({ where: { ativo: true }, orderBy: { nome: "asc" } }),
   ]);
 
@@ -243,50 +245,12 @@ export default async function TitulosPage({
               </div>
 
               {aberto && (
-                <details className="mt-3">
-                  <summary className="cursor-pointer text-sm text-primary">
-                    Dar baixa
-                  </summary>
-                  <form
-                    action={baixarTitulo.bind(null, t.id)}
-                    className="mt-2 flex flex-wrap items-end gap-2"
-                  >
-                    <div>
-                      <label className="label">Valor</label>
-                      <input
-                        name="valor"
-                        type="number"
-                        step="0.01"
-                        defaultValue={saldo.toFixed(2)}
-                        className="input w-32"
-                      />
-                    </div>
-                    <div>
-                      <label className="label">Conta</label>
-                      <select name="accountId" className="input">
-                        {contas.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.nome}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="label">Data</label>
-                      <input
-                        name="data"
-                        type="date"
-                        defaultValue={hojeInput}
-                        className="input"
-                      />
-                    </div>
-                    <div>
-                      <label className="label">Forma</label>
-                      <input name="formaPagamento" className="input w-32" placeholder="Pix, dinheiro…" />
-                    </div>
-                    <SubmitButton className="btn-primary">Baixar</SubmitButton>
-                  </form>
-                </details>
+                <Link
+                  href={`/financeiro/titulos/${t.id}`}
+                  className="mt-3 inline-block text-sm font-medium text-primary"
+                >
+                  {t.tipo === "RECEBER" ? "Receber →" : "Pagar →"}
+                </Link>
               )}
             </LinhaLink>
           );
