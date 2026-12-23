@@ -7,6 +7,8 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { money, date, dateTime } from "@/lib/format";
 import { hojeISO } from "@/lib/fuso";
+import { pixDaLoja } from "@/lib/pix-loja";
+import { CamposBaixa } from "./CamposBaixa";
 import {
   baixarTitulo,
   cancelarTitulo,
@@ -88,16 +90,6 @@ export default async function TituloDetalhePage({
                 className="flex flex-wrap items-end gap-3"
               >
                 <div>
-                  <label className="label">Valor</label>
-                  <input
-                    name="valor"
-                    type="number"
-                    step="0.01"
-                    defaultValue={saldo.toFixed(2)}
-                    className="input w-32"
-                  />
-                </div>
-                <div>
                   <label className="label">Conta</label>
                   <select name="accountId" className="input">
                     {contas.map((c) => (
@@ -111,10 +103,11 @@ export default async function TituloDetalhePage({
                   <label className="label">Data</label>
                   <input name="data" type="date" defaultValue={hojeInput} className="input" />
                 </div>
-                <div>
-                  <label className="label">Forma</label>
-                  <input name="formaPagamento" className="input w-36" placeholder="Pix, dinheiro…" />
-                </div>
+                <CamposBaixa
+                  saldo={saldo}
+                  pix={titulo.tipo === "RECEBER" ? await pixDaLoja(db, user.companyId) : null}
+                  txid={titulo.serviceOrder ? `OS${titulo.serviceOrder.numero}` : titulo.sale ? `VENDA${titulo.sale.numero}` : "TITULO"}
+                />
                 <SubmitButton>Baixar</SubmitButton>
               </form>
             </section>
