@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Caveat } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { headers } from "next/headers";
+import { epocaDeNatal } from "@/lib/natal";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,11 +15,20 @@ const caveat = Caveat({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Auto Peças System — gestão para lojas de autopeças",
-  description:
-    "PDV, estoque, ordens de serviço, emissão de NF-e/NFC-e/NFS-e, financeiro e DRE para a sua auto peças.",
-};
+// Ícone da aba: no Natal (1º/12 a 6/1, lib/natal.ts) a porca ganha gorro de
+// Papai Noel; fora da época volta sozinho ao normal (as páginas são dinâmicas).
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "Auto Peças System — gestão para lojas de autopeças",
+    description:
+      "PDV, estoque, ordens de serviço, emissão de NF-e/NFC-e/NFS-e, financeiro e DRE para a sua auto peças.",
+    icons: {
+      icon: [
+        { url: epocaDeNatal() ? "/icon-natal.svg" : "/icon.svg", type: "image/svg+xml", sizes: "any" },
+      ],
+    },
+  };
+}
 
 // A CSP com nonce (ver src/proxy.ts) exige renderização dinâmica em todas as
 // páginas — o nonce é injetado no SSR de cada requisição.
