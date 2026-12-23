@@ -34,6 +34,7 @@ interface ExistingItem {
   quantidade: number;
   precoUnit: number;
   desconto: number;
+  mecanicoId?: string | null;
 }
 interface OSData {
   status: string;
@@ -58,6 +59,8 @@ interface Row {
   precoUnit: number;
   desconto: number;
   estoque?: number;
+  /** mecânico do serviço ("" = o mecânico da OS) */
+  mecanicoId?: string;
 }
 
 export function OSEditor({
@@ -90,6 +93,7 @@ export function OSEditor({
       precoUnit: i.precoUnit,
       desconto: i.desconto,
       estoque: produtos.find((p) => p.id === i.productId)?.estoque,
+      mecanicoId: i.mecanicoId ?? "",
     })),
   );
   const [desconto, setDesconto] = useState(os.desconto);
@@ -189,6 +193,7 @@ export function OSEditor({
     quantidade: r.quantidade,
     precoUnit: r.precoUnit,
     desconto: r.desconto,
+    mecanicoId: r.tipo === "SERVICO" && r.mecanicoId ? r.mecanicoId : null,
   }));
 
   const prevLocal = os.previsaoEntrega
@@ -407,6 +412,24 @@ export function OSEditor({
                         disabled={readOnly}
                         onChange={(e) => update(i, { descricao: e.target.value })}
                       />
+                      {r.tipo === "SERVICO" && mecanicos.length > 0 && (
+                        <div className="mt-1 flex items-center gap-2 text-xs text-muted">
+                          <span className="shrink-0">Mecânico:</span>
+                          {readOnly ? (
+                            <span>
+                              {mecanicos.find((m) => m.id === r.mecanicoId)?.nome ?? "o da OS"}
+                            </span>
+                          ) : (
+                            <EscolherColaborador
+                              compacto
+                              opcoes={mecanicos}
+                              value={r.mecanicoId ?? ""}
+                              onChange={(id) => update(i, { mecanicoId: id })}
+                              vazio="— o mecânico da OS —"
+                            />
+                          )}
+                        </div>
+                      )}
                       {semEstoque && (
                         <span className="text-xs text-red-600">
                           estoque disponível: {r.estoque}

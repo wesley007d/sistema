@@ -354,9 +354,10 @@ model Colaborador {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  vendas   Sale[]         @relation("VendaVendedor")
-  itensMao SaleItem[]     @relation("ItemMecanico")
-  ordens   ServiceOrder[] @relation("OSMecanico")
+  vendas   Sale[]             @relation("VendaVendedor")
+  itensMao SaleItem[]         @relation("ItemMecanico")
+  itensOS  ServiceOrderItem[] @relation("OSItemMecanico")
+  ordens   ServiceOrder[]     @relation("OSMecanico")
 
   @@unique([companyId, codigo])
   @@index([companyId])
@@ -461,6 +462,9 @@ model ServiceOrderItem {
   precoUnit      Float
   desconto       Float        @default(0)
   total          Float
+  /// mecânico que fez este serviço (vazio = o mecânico da OS); base da comissão
+  mecanicoId     String?
+  mecanicoColab  Colaborador? @relation("OSItemMecanico", fields: [mecanicoId], references: [id], onDelete: SetNull)
 
   @@index([companyId])
 }

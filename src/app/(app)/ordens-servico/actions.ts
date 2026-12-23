@@ -21,6 +21,8 @@ const itemRowSchema = z.object({
   quantidade: zQtd,
   precoUnit: zMoeda,
   desconto: zMoeda.optional(),
+  /** mecânico que fez o serviço (vazio = o mecânico da OS) */
+  mecanicoId: zIdOpc,
 });
 
 function round(n: number) {
@@ -195,6 +197,16 @@ export async function saveServiceOrder(id: string, formData: FormData) {
     }
   }
 
+  // mecânico por serviço: só colaborador desta loja (o db já é da loja)
+  const idsMec = [
+    ...new Set(rows.filter((r) => r.tipo === "SERVICO" && r.mecanicoId).map((r) => r.mecanicoId as string)),
+  ];
+  if (idsMec.length) {
+    const achados = await db.colaborador.count({ where: { id: { in: idsMec } } });
+    if (achados !== idsMec.length)
+      throw new Error("Mecânico de algum serviço não encontrado. Atualize a página.");
+  }
+
   let totalPecas = 0;
   let totalServicos = 0;
   const items = rows.map((r) => {
@@ -210,6 +222,7 @@ export async function saveServiceOrder(id: string, formData: FormData) {
       precoUnit: r.precoUnit,
       desconto: round(r.desconto ?? 0),
       total,
+      mecanicoId: r.tipo === "SERVICO" ? r.mecanicoId || null : null,
     };
   });
 

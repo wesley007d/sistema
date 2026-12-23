@@ -219,7 +219,7 @@ export default async function OSDetalhePage({
           <OSEditor
             action={saveServiceOrder.bind(null, id)}
             podeAlterarPreco={user.role === "ADMIN"}
-            mecanicos={await opcoesMecanicos(db, os.mecanicoId)}
+            mecanicos={await opcoesMecanicos(db, [os.mecanicoId, ...os.items.map((i) => i.mecanicoId)])}
             os={{
               status: os.status,
               tecnico: os.tecnico,
@@ -242,6 +242,7 @@ export default async function OSDetalhePage({
                 quantidade: i.quantidade,
                 precoUnit: i.precoUnit,
                 desconto: i.desconto,
+                mecanicoId: i.mecanicoId,
               })),
             }}
             vehicles={vehicles.map((v) => ({

@@ -9,8 +9,10 @@ import { fimDoDia, hojeISO, inicioDoDia } from "@/lib/fuso";
  * - Vendedor: % de "Comissão sobre peças" em cima das PEÇAS das vendas
  *   FINALIZADAS em que ele foi escolhido como vendedor.
  * - Mecânico: % de "Comissão sobre mão de obra" em cima dos SERVIÇOS que ele
- *   fez — linha de serviço do PDV com ele como mecânico + mão de obra das OS
- *   CONCLUÍDAS/ENTREGUES em que ele é o mecânico.
+ *   fez — linha de serviço do PDV com ele como mecânico + serviços das OS
+ *   CONCLUÍDAS/ENTREGUES feitos por ele. Na OS cada serviço pode ter o seu
+ *   mecânico (dois ou mais mecânicos na mesma OS); serviço sem mecânico
+ *   escolhido vai para o mecânico principal da OS.
  * - O desconto geral da venda/OS é repartido proporcionalmente entre os itens
  *   (a comissão é sobre o que o cliente pagou de fato).
  * - Venda/OS cancelada não entra. A data que vale é a da finalização da venda
@@ -168,7 +170,7 @@ export async function calcularComissoes(
       where: {
         status: { in: ["CONCLUIDA", "ENTREGUE"] },
         concluidaEm: { gte: de, lte: ate },
-        mecanicoId: { not: null },
+        OR: [{ mecanicoId: { not: null } }, { items: { some: { mecanicoId: { not: null } } } }],
       },
       select: {
         id: true,
@@ -179,6 +181,7 @@ export async function calcularComissoes(
         totalPecas: true,
         totalServicos: true,
         partner: { select: { nome: true } },
+        items: { select: { tipo: true, total: true, mecanicoId: true } },
       },
       orderBy: { concluidaEm: "asc" },
     }),
@@ -246,17 +249,26 @@ export async function calcularComissoes(
   }
 
   for (const os of ordens) {
-    if (!os.mecanicoId) continue;
     const f = fator(os.totalPecas + os.totalServicos, os.desconto);
-    add(os.mecanicoId, {
-      data: os.concluidaEm ?? new Date(),
-      origem: "OS",
-      numero: os.numero,
-      refId: os.id,
-      cliente: os.partner?.nome ?? null,
-      tipo: "MAO_DE_OBRA",
-      base: os.totalServicos * f,
-    });
+    // mão de obra por mecânico: o do serviço ou, se vazio, o principal da OS
+    const porMec = new Map<string, number>();
+    for (const it of os.items) {
+      if (it.tipo !== "SERVICO") continue;
+      const mecId = it.mecanicoId ?? os.mecanicoId;
+      if (!mecId) continue;
+      porMec.set(mecId, (porMec.get(mecId) ?? 0) + it.total);
+    }
+    for (const [mecId, valor] of porMec) {
+      add(mecId, {
+        data: os.concluidaEm ?? new Date(),
+        origem: "OS",
+        numero: os.numero,
+        refId: os.id,
+        cliente: os.partner?.nome ?? null,
+        tipo: "MAO_DE_OBRA",
+        base: valor * f,
+      });
+    }
   }
 
   return [...mapa.values()]
@@ -291,15 +303,19 @@ export async function opcoesVendedores(
 /** Opções de mecânico (ativos + o já escolhido, mesmo que inativado depois). */
 export async function opcoesMecanicos(
   db: ScopedDb,
-  atualId: string | null,
+  atualId: string | null | (string | null)[],
 ): Promise<ColaboradorOpcao[]> {
   const lista = (await listarColaboradores(db)).filter((c) => ehMecanico(c.funcao));
-  if (atualId && !lista.some((c) => c.id === atualId)) {
-    const c = await db.colaborador.findFirst({
-      where: { id: atualId },
-      select: { id: true, codigo: true, nome: true, funcao: true },
+  const faltam = [...new Set([atualId].flat())].filter(
+    (id): id is string => !!id && !lista.some((c) => c.id === id),
+  );
+  if (faltam.length) {
+    const extras = await db.colaborador.findMany({
+      where: { id: { in: faltam } },
+      select: { id: true, codigo: true, nome: true, funcao: true, ativo: true },
     });
-    if (c) lista.push({ ...c, nome: `${c.nome} (inativo)` });
+    for (const { ativo, ...c } of extras)
+      lista.push({ ...c, nome: ativo ? c.nome : `${c.nome} (inativo)` });
   }
   return lista;
 }
