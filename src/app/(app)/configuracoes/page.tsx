@@ -111,6 +111,21 @@ export default async function ConfiguracoesPage() {
       )}
 
       {me?.role === "ADMIN" && (
+        <Link
+          href="/configuracoes/vendedores"
+          className="card mb-6 flex items-center justify-between p-4 hover:border-primary"
+        >
+          <div>
+            <p className="font-medium">Vendedores e mecânicos (comissões)</p>
+            <p className="text-sm text-muted">
+              Cadastre cada um com código e % de comissão sobre peças e mão de obra.
+            </p>
+          </div>
+          <span className="text-primary">→</span>
+        </Link>
+      )}
+
+      {me?.role === "ADMIN" && (
         <form action={salvarAparencia} className="card mb-6 p-5">
           <h2 className="mb-1 font-semibold">Aparência da sua empresa</h2>
           <p className="mb-4 text-sm text-muted">

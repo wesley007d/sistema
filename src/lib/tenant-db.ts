@@ -14,6 +14,7 @@ const TENANT_MODELS = new Set([
   "StockMovement",
   "Sale",
   "AssinaturaVenda",
+  "Colaborador",
   "SalePayment",
   "SaleItem",
   "ServiceOrder",

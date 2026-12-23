@@ -7,6 +7,7 @@ import { BotaoPixQrCode, type PixLoja } from "@/components/PixQrCode";
 import { calcPagamento } from "@/lib/pagamento";
 import { VencimentoCrediario } from "@/components/VencimentoCrediario";
 import { AutorizacaoAdmin } from "@/components/AutorizacaoAdmin";
+import { EscolherColaborador, type ColaboradorOpcao } from "@/components/EscolherColaborador";
 
 function FinalizarButton({
   habilitado,
@@ -62,6 +63,7 @@ interface CartRow {
   productId: string;
   serviceId?: string | null;
   mecanico?: string;
+  mecanicoId?: string | null;
   sku: string;
   descricao: string;
   quantidade: number;
@@ -92,6 +94,7 @@ interface PreVenda {
   numero: number;
   operadorNome: string | null;
   partnerId: string | null;
+  vendedorId?: string | null;
   descontoGeral: number;
   acrescimo: number;
   observacao: string | null;
@@ -101,6 +104,8 @@ interface PreVenda {
 export function PDV({
   partners,
   mecanicos = [],
+  colaboradores = [],
+  vendedorPadrao = null,
   action,
   salvarPreVendaAction,
   salvarOrcamentoAction,
@@ -114,6 +119,10 @@ export function PDV({
   partners: { id: string; nome: string }[];
   /** Nomes de mecânicos já usados — sugestões no campo da linha de serviço. */
   mecanicos?: string[];
+  /** Vendedores/mecânicos cadastrados (com código) — base das comissões. */
+  colaboradores?: ColaboradorOpcao[];
+  /** Colaborador ligado ao login atual (já vem escolhido como vendedor). */
+  vendedorPadrao?: string | null;
   action: (formData: FormData) => void;
   salvarPreVendaAction?: (formData: FormData) => void;
   salvarOrcamentoAction?: (formData: FormData) => void;
@@ -149,6 +158,11 @@ export function PDV({
   });
   const [acrescimo, setAcrescimo] = useState(preVenda?.acrescimo ?? 0);
   const [partnerId, setPartnerId] = useState(preVenda?.partnerId ?? "");
+  const vendedores = colaboradores.filter((c) => c.funcao !== "MECANICO");
+  const mecanicosCad = colaboradores.filter((c) => c.funcao !== "VENDEDOR");
+  const [vendedorId, setVendedorId] = useState(
+    preVenda ? (preVenda.vendedorId ?? "") : (vendedorPadrao ?? ""),
+  );
   const [observacao, setObservacao] = useState(preVenda?.observacao ?? "");
   const [emitirNfe, setEmitirNfe] = useState(false);
   const [pagamentos, setPagamentos] = useState<Pay[]>([]);
@@ -365,6 +379,7 @@ export function PDV({
         value={JSON.stringify(pagamentos.filter((p) => Number(p.valor) > 0))}
       />
       <input type="hidden" name="partnerId" value={partnerId} />
+      <input type="hidden" name="vendedorId" value={vendedorId} />
       <input type="hidden" name="descontoGeral" value={descontoValor} />
       <input type="hidden" name="acrescimo" value={acrescimo} />
       <input type="hidden" name="observacao" value={observacao} />
@@ -542,16 +557,28 @@ export function PDV({
                                   }
                                 />
                               )}
-                              <input
-                                type="text"
-                                list="lista-mecanicos"
-                                placeholder="Mecânico (opcional)"
-                                className="input py-1 text-xs"
-                                value={r.mecanico ?? ""}
-                                onChange={(e) =>
-                                  up(i, { mecanico: e.target.value })
-                                }
-                              />
+                              {mecanicosCad.length > 0 ? (
+                                <EscolherColaborador
+                                  compacto
+                                  opcoes={mecanicosCad}
+                                  value={r.mecanicoId ?? ""}
+                                  vazio="— mecânico —"
+                                  onChange={(id, nome) =>
+                                    up(i, { mecanicoId: id || null, mecanico: nome ?? undefined })
+                                  }
+                                />
+                              ) : (
+                                <input
+                                  type="text"
+                                  list="lista-mecanicos"
+                                  placeholder="Mecânico (opcional)"
+                                  className="input py-1 text-xs"
+                                  value={r.mecanico ?? ""}
+                                  onChange={(e) =>
+                                    up(i, { mecanico: e.target.value })
+                                  }
+                                />
+                              )}
                             </div>
                           ) : (
                             <>
@@ -701,6 +728,22 @@ export function PDV({
 
       {/* Coluna direita: totais + pagamento */}
       <aside className="space-y-4">
+        {vendedores.length > 0 && (
+          <section className="card p-4">
+            <label className="label">Vendedor (código)</label>
+            <EscolherColaborador
+              opcoes={vendedores}
+              value={vendedorId}
+              onChange={(id) => setVendedorId(id)}
+            />
+            {!vendedorId && (
+              <p className="mt-1 text-xs text-amber-700">
+                Sem vendedor, a venda não entra na comissão de ninguém.
+              </p>
+            )}
+          </section>
+        )}
+
         <section className="card p-4">
           <label className="label">Cliente (opcional)</label>
           <select

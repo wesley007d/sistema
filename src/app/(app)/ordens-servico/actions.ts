@@ -7,6 +7,7 @@ import { can, requireDbAnyPermission, requireDbPermission } from "@/lib/auth";
 import { cobrancaDaOS, travarOS } from "@/lib/os-caixa";
 import type { ScopedTx } from "@/lib/tenant-db";
 import { nextSeq } from "@/lib/seq";
+import { lerMecanicoOS } from "@/lib/comissao";
 import { optStr, parseNumber, str } from "@/lib/format";
 import { parseArrayJson, zIdOpc, zMoeda, zQtd } from "@/lib/parse-json";
 
@@ -149,7 +150,7 @@ export async function createServiceOrder(formData: FormData) {
   const { user, db } = await requireDbPermission("ordens_servico");
   const partnerId = optStr(formData.get("partnerId"));
   const descricaoProblema = optStr(formData.get("descricaoProblema"));
-  const tecnico = optStr(formData.get("tecnico"));
+  const mec = await lerMecanicoOS(db, formData);
   const kmEntradaRaw = str(formData.get("kmEntrada"));
   const previsao = optStr(formData.get("previsaoEntrega"));
 
@@ -161,7 +162,8 @@ export async function createServiceOrder(formData: FormData) {
         numero,
         partnerId,
         descricaoProblema,
-        tecnico,
+        tecnico: mec.tecnico,
+        mecanicoId: mec.mecanicoId ?? null,
         kmEntrada: kmEntradaRaw ? Number(kmEntradaRaw) : null,
         previsaoEntrega: previsao ? new Date(previsao) : null,
       },
@@ -177,6 +179,7 @@ export async function saveServiceOrder(id: string, formData: FormData) {
   const os = await db.serviceOrder.findUniqueOrThrow({ where: { id } });
   if (os.status === "ENTREGUE" || os.status === "CANCELADA")
     throw new Error("OS finalizada não pode ser editada.");
+  const mec = await lerMecanicoOS(db, formData, os.mecanicoId);
 
   const rows = parseArrayJson(str(formData.get("itens")), itemRowSchema, "itens");
 
@@ -260,7 +263,8 @@ export async function saveServiceOrder(id: string, formData: FormData) {
       where: { id },
       data: {
         vehicleId,
-        tecnico: optStr(formData.get("tecnico")),
+        tecnico: mec.tecnico,
+        ...(mec.mecanicoId !== undefined ? { mecanicoId: mec.mecanicoId } : {}),
         descricaoProblema: optStr(formData.get("descricaoProblema")),
         diagnostico: optStr(formData.get("diagnostico")),
         kmEntrada: kmEntradaRaw ? Number(kmEntradaRaw) : null,

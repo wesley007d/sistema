@@ -6,6 +6,7 @@ import { getOpenCashSession, resumoSessaoCaixa } from "@/lib/caixa";
 import { receberVenda, voltarParaOrcamento } from "../vendas/actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { CaixaReceber } from "./CaixaReceber";
+import { opcoesVendedores } from "@/lib/comissao";
 import { pixDaLoja } from "@/lib/pix-loja";
 import { abrirCaixa, receberOS } from "./actions";
 import { tirarOSDoCaixa } from "../ordens-servico/actions";
@@ -104,6 +105,8 @@ export default async function CaixaPage({
           pix={await pixDaLoja(db, user.companyId)}
           clienteNome={sale.partner?.nome ?? "Consumidor"}
           partnerId={sale.partnerId}
+          vendedores={await opcoesVendedores(db, sale.vendedorId)}
+          vendedorId={sale.vendedorId}
           descontoGeral={sale.desconto}
           acrescimo={sale.acrescimo}
           total={sale.total}

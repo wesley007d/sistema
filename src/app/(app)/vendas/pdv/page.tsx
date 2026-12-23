@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { PDV } from "./PDV";
 import { pixDaLoja } from "@/lib/pix-loja";
 import { semDesconto } from "@/lib/desconto";
+import { listarColaboradores } from "@/lib/comissao";
 import {
   atualizarOrcamento,
   finalizarVenda,
@@ -31,7 +32,7 @@ export default async function PdvPage({
   const { user, db } = await requireDb();
   // Vendedor (só permissão `pdv`): monta a venda e envia ao caixa, não fecha.
   const soPreVenda = !can(user, "vendas");
-  const [parceiros, osTecnicos, vendaMecs, sessaoCaixa, pix] = await Promise.all([
+  const [parceiros, osTecnicos, vendaMecs, sessaoCaixa, pix, colaboradores, meuColab] = await Promise.all([
     db.partner.findMany({
       where: { ativo: true, tipo: { in: ["CLIENTE", "AMBOS"] } },
       orderBy: { nome: "asc" },
@@ -51,7 +52,12 @@ export default async function PdvPage({
     }),
     getOpenCashSession(db),
     pixDaLoja(db, user.companyId),
+    listarColaboradores(db),
+    db.colaborador.findFirst({ where: { userId: user.id, ativo: true }, select: { id: true } }),
   ]);
+
+  // vendedor/mecânico inativado depois do orçamento: sai da tela (senão o servidor recusa)
+  const ativo = (id: string | null) => (id && colaboradores.some((c) => c.id === id) ? id : null);
 
   // Editar orçamento já feito: carrega os itens no PDV e regrava o mesmo número.
   const orc = orcamentoId
@@ -69,6 +75,7 @@ export default async function PdvPage({
         numero: orc.numero,
         operadorNome: null,
         partnerId: orc.partnerId,
+        vendedorId: ativo(orc.vendedorId),
         descontoGeral: orc.desconto,
         acrescimo: orc.acrescimo,
         observacao: orc.observacao,
@@ -77,6 +84,7 @@ export default async function PdvPage({
           productId: it.productId ?? "",
           serviceId: it.serviceId,
           mecanico: it.mecanico ?? undefined,
+          mecanicoId: ativo(it.mecanicoId),
           sku: it.product?.sku ?? "",
           descricao: it.descricao,
           quantidade: it.quantidade,
@@ -144,6 +152,8 @@ export default async function PdvPage({
         }
         partners={parceiros}
         mecanicos={mecanicos}
+        colaboradores={colaboradores}
+        vendedorPadrao={meuColab?.id ?? null}
         action={soPreVenda ? salvarPreVenda : finalizarVenda}
         salvarPreVendaAction={salvarPreVenda}
         salvarOrcamentoAction={salvarOrcamento}

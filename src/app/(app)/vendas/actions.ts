@@ -28,12 +28,14 @@ import {
 import type { ScopedDb } from "@/lib/tenant-db";
 import { semDesconto } from "@/lib/desconto";
 import { conferirCodigo } from "@/lib/autorizacao-remota";
+import { colaboradorValido } from "@/lib/comissao";
 
 const cartRowSchema = z.object({
   tipo: z.enum(["PECA", "SERVICO"]).optional(),
   productId: zIdOpc,
   serviceId: zIdOpc,
   mecanico: z.string().max(120).nullish(),
+  mecanicoId: zIdOpc,
   descricao: z.string().max(300),
   quantidade: zQtd,
   precoUnit: zMoeda,
@@ -83,6 +85,7 @@ interface ItemFinal {
   productId: string | null;
   serviceId: string | null;
   mecanico: string | null;
+  mecanicoId: string | null;
   descricao: string;
   quantidade: number;
   precoUnit: number;
@@ -109,6 +112,25 @@ async function travarNomeServicos(db: ScopedDb, itens: CartRow[]) {
     const s = servs.find((x) => x.id === r.serviceId);
     if (s) r.descricao = s.nome;
     else r.serviceId = null;
+  }
+}
+
+/**
+ * Mecânico escolhido do cadastro (com código): confere que é desta loja e grava
+ * o nome dele no item (o nome continua aparecendo no cupom/caixa).
+ */
+async function travarMecanicos(db: ScopedDb, itens: CartRow[]) {
+  const ids = [...new Set(itens.filter((r) => r.tipo === "SERVICO" && r.mecanicoId).map((r) => r.mecanicoId as string))];
+  if (ids.length === 0) return;
+  const mecs = await db.colaborador.findMany({
+    where: { id: { in: ids }, ativo: true },
+    select: { id: true, nome: true },
+  });
+  for (const r of itens) {
+    if (r.tipo !== "SERVICO" || !r.mecanicoId) continue;
+    const m = mecs.find((x) => x.id === r.mecanicoId);
+    if (!m) throw new Error("Mecânico não encontrado ou inativo. Escolha de novo na linha do serviço.");
+    r.mecanico = m.nome;
   }
 }
 
@@ -182,6 +204,7 @@ function normalizarItem(r: CartRow): ItemFinal {
     productId: tipo === "PECA" ? (r.productId || null) : null,
     serviceId: tipo === "SERVICO" ? (r.serviceId || null) : null,
     mecanico: tipo === "SERVICO" ? (r.mecanico?.trim() || null) : null,
+    mecanicoId: tipo === "SERVICO" ? (r.mecanicoId || null) : null,
     descricao: r.descricao,
     quantidade: r.quantidade,
     precoUnit: r.precoUnit,
@@ -268,6 +291,7 @@ export async function finalizarVenda(formData: FormData) {
   );
   if (itens.length === 0) throw new Error("Adicione ao menos uma peça ou serviço.");
   await travarNomeServicos(db, itens);
+  await travarMecanicos(db, itens);
   await travarPrecoPecas(db, user.role, itens);
   if (itens.some((r) => r.tipo === "SERVICO" && !r.descricao?.trim()))
     throw new Error("Descreva a mão de obra de cada linha de serviço.");
@@ -277,6 +301,7 @@ export async function finalizarVenda(formData: FormData) {
   const acrescimo = parseNumber(formData.get("acrescimo"));
   const observacao = optStr(formData.get("observacao"));
   const emitirNfe = str(formData.get("emitirNfe")) === "1";
+  const vendedor = await colaboradorValido(db, optStr(formData.get("vendedorId")));
 
   let subtotal = 0;
   const itemData: ItemFinal[] = itens.map((r) => {
@@ -313,6 +338,7 @@ export async function finalizarVenda(formData: FormData) {
         numero,
         partnerId,
         operadorId: user.id,
+        vendedorId: vendedor?.id ?? null,
         status: "FINALIZADA",
         subtotal,
         desconto: round(descontoGeral),
@@ -452,6 +478,7 @@ async function criarVendaRascunho(
   const itens = parseArrayJson(str(formData.get("itens")), cartRowSchema, "itens");
   if (itens.length === 0) throw new Error("Adicione ao menos uma peça ou serviço.");
   await travarNomeServicos(db, itens);
+  await travarMecanicos(db, itens);
   if (itens.some((r) => r.tipo === "SERVICO" && !r.descricao?.trim()))
     throw new Error("Descreva a mão de obra de cada linha de serviço.");
 
@@ -470,6 +497,7 @@ async function criarVendaRascunho(
     pagosHint.map((p) => FORMA_LABEL[p.forma] ?? p.forma).join(", ") || null;
 
   const partnerId = optStr(formData.get("partnerId"));
+  const vendedor = await colaboradorValido(db, optStr(formData.get("vendedorId")));
   const descontoGeral = parseNumber(formData.get("descontoGeral"));
   const acrescimo = parseNumber(formData.get("acrescimo"));
   const observacao = optStr(formData.get("observacao"));
@@ -533,6 +561,7 @@ async function criarVendaRascunho(
         where: { id: editarId },
         data: {
           partnerId,
+          vendedorId: vendedor?.id ?? null,
           status: statusFinal,
           aprovadaPor,
           aprovadaEm,
@@ -568,6 +597,7 @@ async function criarVendaRascunho(
         companyId: user.companyId,
         numero,
         partnerId,
+        vendedorId: vendedor?.id ?? null,
         operadorId: user.id,
         status: statusFinal,
         aprovadaPor,
@@ -776,6 +806,15 @@ export async function receberVenda(
     throw new Error("Só o administrador muda o desconto da venda no caixa.");
 
   const partnerId = partnerIdForm ?? sale.partnerId;
+  // o caixa pode corrigir o vendedor (campo só vem se a tela mostrar o seletor);
+  // o mesmo de antes (mesmo que inativado depois) passa direto
+  const vendedorIdForm = formData.has("vendedorId") ? optStr(formData.get("vendedorId")) : undefined;
+  const vendedorForm =
+    vendedorIdForm === undefined
+      ? undefined
+      : vendedorIdForm && vendedorIdForm === sale.vendedorId
+        ? { id: vendedorIdForm }
+        : await colaboradorValido(db, vendedorIdForm);
   const subtotal = round(sale.items.reduce((s, it) => s + it.total, 0));
   const total = round(subtotal - descontoGeral + acrescimo);
 
@@ -797,6 +836,7 @@ export async function receberVenda(
       data: {
         status: "FINALIZADA",
         partnerId,
+        ...(vendedorForm !== undefined ? { vendedorId: vendedorForm?.id ?? null } : {}),
         subtotal,
         desconto: round(descontoGeral),
         acrescimo: round(acrescimo),
@@ -896,6 +936,7 @@ export async function receberVenda(
       productId: it.productId,
       serviceId: it.serviceId,
       mecanico: it.mecanico,
+      mecanicoId: it.mecanicoId,
       descricao: it.descricao,
       quantidade: it.quantidade,
       precoUnit: it.precoUnit,

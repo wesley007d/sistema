@@ -7,6 +7,7 @@ const tabs = [
   { href: "/relatorios/estoque", label: "Estoque" },
   { href: "/relatorios/curva-abc", label: "Curva ABC" },
   { href: "/relatorios/titulos", label: "Recebíveis e dívidas" },
+  { href: "/relatorios/comissoes", label: "Comissões" },
 ];
 
 export function ReportNav({

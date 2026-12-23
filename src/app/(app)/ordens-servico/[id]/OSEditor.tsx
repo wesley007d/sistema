@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { money } from "@/lib/format";
 import { SubmitButton } from "@/components/SubmitButton";
 import { BuscaItem } from "@/components/BuscaItem";
+import { EscolherColaborador, type ColaboradorOpcao } from "@/components/EscolherColaborador";
 
 interface CatProduct {
   id: string;
@@ -37,6 +38,7 @@ interface ExistingItem {
 interface OSData {
   status: string;
   tecnico: string | null;
+  mecanicoId?: string | null;
   descricaoProblema: string | null;
   diagnostico: string | null;
   kmEntrada: number | null;
@@ -65,6 +67,7 @@ export function OSEditor({
   produtos,
   servicos,
   podeAlterarPreco = false,
+  mecanicos = [],
 }: {
   action: (formData: FormData) => void;
   os: OSData;
@@ -73,6 +76,8 @@ export function OSEditor({
   servicos: CatService[];
   /** Preço de peça do cadastro só o administrador muda (o servidor confere). */
   podeAlterarPreco?: boolean;
+  /** mecânicos cadastrados (com código) — base da comissão */
+  mecanicos?: ColaboradorOpcao[];
 }) {
   const readOnly = os.status === "ENTREGUE" || os.status === "CANCELADA";
 
@@ -260,13 +265,22 @@ export function OSEditor({
         <h2 className="mb-4 font-semibold">Atendimento</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="label">Técnico</label>
-            <input
-              name="tecnico"
-              defaultValue={os.tecnico ?? ""}
-              className="input"
-              disabled={readOnly}
-            />
+            <label className="label">{mecanicos.length > 0 ? "Mecânico (código)" : "Técnico"}</label>
+            {mecanicos.length > 0 && !readOnly ? (
+              <EscolherColaborador
+                name="mecanicoId"
+                opcoes={mecanicos}
+                defaultValue={os.mecanicoId ?? ""}
+                vazio="— mecânico —"
+              />
+            ) : (
+              <input
+                name="tecnico"
+                defaultValue={os.tecnico ?? ""}
+                className="input"
+                disabled={readOnly}
+              />
+            )}
           </div>
           <div>
             <label className="label">KM de entrada</label>

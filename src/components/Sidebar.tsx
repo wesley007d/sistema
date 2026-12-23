@@ -73,6 +73,13 @@ const groups: { title: string; items: NavItem[] }[] = [
         icon: "parceiros",
         adminOnly: true,
       },
+      {
+        href: "/configuracoes/vendedores",
+        label: "Vendedores e mecânicos",
+        perm: "configuracoes",
+        icon: "parceiros",
+        adminOnly: true,
+      },
     ],
   },
 ];

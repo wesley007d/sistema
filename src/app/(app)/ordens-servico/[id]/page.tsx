@@ -9,6 +9,7 @@ import { money, date, dateTime } from "@/lib/format";
 import { OSStatusBadge, OS_FLUXO } from "../OSStatusBadge";
 import { StatusBadge } from "../../notas/StatusBadge";
 import { OSEditor } from "./OSEditor";
+import { opcoesMecanicos } from "@/lib/comissao";
 import { CancelarOSForm } from "./CancelarOSForm";
 import { FaturarOSForm } from "./FaturarOSForm";
 import { EscolherCliente } from "@/components/EscolherCliente";
@@ -211,9 +212,11 @@ export default async function OSDetalhePage({
           <OSEditor
             action={saveServiceOrder.bind(null, id)}
             podeAlterarPreco={user.role === "ADMIN"}
+            mecanicos={await opcoesMecanicos(db, os.mecanicoId)}
             os={{
               status: os.status,
               tecnico: os.tecnico,
+              mecanicoId: os.mecanicoId,
               descricaoProblema: os.descricaoProblema,
               diagnostico: os.diagnostico,
               kmEntrada: os.kmEntrada,

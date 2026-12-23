@@ -5,6 +5,8 @@ import { Field } from "@/components/Field";
 import { SubmitButton } from "@/components/SubmitButton";
 import { createServiceOrder } from "../actions";
 import { EscolherCliente } from "@/components/EscolherCliente";
+import { EscolherColaborador } from "@/components/EscolherColaborador";
+import { opcoesMecanicos } from "@/lib/comissao";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +16,7 @@ export default async function NovaOSPage() {
     where: { ativo: true, tipo: { in: ["CLIENTE", "AMBOS"] } },
     orderBy: { nome: "asc" },
   });
+  const mecanicos = await opcoesMecanicos(db, null);
 
   return (
     <div>
@@ -38,7 +41,14 @@ export default async function NovaOSPage() {
                 vazio="Pode deixar em branco e escolher depois."
               />
             </div>
-            <Field label="Técnico responsável" name="tecnico" />
+            {mecanicos.length > 0 ? (
+              <div>
+                <label className="label">Mecânico responsável (código)</label>
+                <EscolherColaborador name="mecanicoId" opcoes={mecanicos} vazio="— mecânico —" />
+              </div>
+            ) : (
+              <Field label="Técnico responsável" name="tecnico" />
+            )}
             <Field label="KM de entrada" name="kmEntrada" type="number" />
             <Field
               label="Previsão de entrega"

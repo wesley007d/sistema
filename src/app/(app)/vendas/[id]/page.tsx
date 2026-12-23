@@ -31,6 +31,7 @@ export default async function VendaDetalhePage({
     include: {
       partner: true,
       operador: true,
+      vendedor: { select: { nome: true, codigo: true } },
       items: { include: { product: { select: { imagemUrl: true, marca: true } } } },
       payments: true,
       financialEntries: {
@@ -158,6 +159,11 @@ export default async function VendaDetalhePage({
         </span>
         {venda.operador && (
           <span className="text-xs text-muted">Operador: {venda.operador.nome}</span>
+        )}
+        {venda.vendedor && (
+          <span className="text-xs text-muted">
+            Vendedor: {venda.vendedor.codigo} — {venda.vendedor.nome}
+          </span>
         )}
       </div>
 

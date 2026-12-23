@@ -6,6 +6,7 @@ import { money } from "@/lib/format";
 import { calcPagamento } from "@/lib/pagamento";
 import { VencimentoCrediario } from "@/components/VencimentoCrediario";
 import { BotaoPixQrCode, type PixLoja } from "@/components/PixQrCode";
+import { EscolherColaborador, type ColaboradorOpcao } from "@/components/EscolherColaborador";
 
 interface Item {
   descricao: string;
@@ -54,6 +55,8 @@ export function CaixaReceber({
   pagamentosIniciais,
   pix = null,
   os = false,
+  vendedores = [],
+  vendedorId = null,
 }: {
   action: (formData: FormData) => void;
   numero: number;
@@ -67,6 +70,9 @@ export function CaixaReceber({
   pix?: PixLoja | null;
   /** recebendo uma ordem de serviço (nota e impressão ficam na tela da OS) */
   os?: boolean;
+  /** vendedores cadastrados (comissão): o caixa confere/corrige quem vendeu */
+  vendedores?: ColaboradorOpcao[];
+  vendedorId?: string | null;
 }) {
   const [pagamentos, setPagamentos] = useState<Pay[]>(
     pagamentosIniciais ?? [],
@@ -147,6 +153,16 @@ export function CaixaReceber({
 
       {/* Pagamento */}
       <aside className="space-y-4">
+        {!os && vendedores.length > 0 && (
+          <section className="card p-4">
+            <label className="label">Vendedor (código)</label>
+            <EscolherColaborador
+              name="vendedorId"
+              opcoes={vendedores}
+              defaultValue={vendedorId ?? ""}
+            />
+          </section>
+        )}
         <section className="card p-4">
           {(descontoGeral > 0 || acrescimo > 0) && (
             <div className="mb-2 space-y-1 border-b border-border pb-2 text-sm">
