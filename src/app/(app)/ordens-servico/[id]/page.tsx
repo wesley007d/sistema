@@ -13,11 +13,12 @@ import { opcoesMecanicos } from "@/lib/comissao";
 import { CancelarOSForm } from "./CancelarOSForm";
 import { FaturarOSForm } from "./FaturarOSForm";
 import { EscolherCliente } from "@/components/EscolherCliente";
-import { linkWhatsapp, numeroWhatsapp } from "@/lib/whatsapp-orcamento";
+import { dddDaLoja, linkWhatsapp, numeroWhatsapp } from "@/lib/whatsapp-orcamento";
 import { FolhaOS } from "@/components/FolhaOS";
 import { EnviarImagemWhatsapp } from "@/components/EnviarImagemWhatsapp";
 import {
   deleteServiceOrder,
+  salvarCelularClienteOS,
   mandarOSParaCaixa,
   saveServiceOrder,
   setOSCliente,
@@ -125,6 +126,9 @@ export default async function OSDetalhePage({
               alvoId="folha-os-imagem"
               nomeArquivo={`OS-${os.numero}.png`}
               linkConversa={linkWhatsapp(textoImagem, numeroCliente)}
+              salvarNumero={os.partnerId ? salvarCelularClienteOS.bind(null, id) : undefined}
+              numeroDigitado={os.partner?.celular ?? os.partner?.telefone ?? null}
+              dddLoja={dddDaLoja(empresa?.telefone)}
             />
             {podeMandarCaixa && (
               <form action={mandarOSParaCaixa.bind(null, id)}>

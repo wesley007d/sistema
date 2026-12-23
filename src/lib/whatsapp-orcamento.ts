@@ -114,3 +114,10 @@ export function linkWhatsapp(texto: string, numero: string | null): string {
   const base = numero ? `https://wa.me/${numero}` : "https://wa.me/";
   return `${base}?text=${encodeURIComponent(texto)}`;
 }
+
+/** DDD do telefone da loja (Configurações), p/ número de cliente digitado sem DDD. */
+export function dddDaLoja(telefone: string | null | undefined): string | null {
+  let d = (telefone ?? "").replace(/\D/g, "").replace(/^0+/, "");
+  if (d.startsWith("55") && d.length >= 12) d = d.slice(2);
+  return d.length >= 10 ? d.slice(0, 2) : null;
+}

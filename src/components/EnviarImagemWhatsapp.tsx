@@ -17,14 +17,54 @@ export function EnviarImagemWhatsapp({
   nomeArquivo,
   linkConversa,
   className = "btn-primary",
+  salvarNumero,
+  numeroDigitado = null,
+  dddLoja = null,
 }: {
   alvoId?: string;
   cupomVendaId?: string;
   nomeArquivo: string;
   linkConversa: string;
   className?: string;
+  /** cliente sem celular válido: pergunta o número na hora; com isto, ele fica salvo no cadastro */
+  salvarNumero?: (celular: string) => Promise<void>;
+  /** o que já está no cadastro (incompleto), para começar o campo preenchido */
+  numeroDigitado?: string | null;
+  /** DDD da loja: número digitado sem DDD ganha este */
+  dddLoja?: string | null;
 }) {
   const [estado, setEstado] = useState<"" | "gerando" | "copiada" | "baixada" | "erro">("");
+  const [pedirNumero, setPedirNumero] = useState(false);
+  const [numeroNovo, setNumeroNovo] = useState(numeroDigitado ?? "");
+  const [salvar, setSalvar] = useState(true);
+  const [erroNumero, setErroNumero] = useState("");
+  const temNumero = /wa\.me\/\d+/.test(linkConversa);
+
+  /** "(99) 98116-8478", "981168478" (+ DDD da loja), "+55..." → 55DDNNNNNNNNN */
+  function normalizar(txt: string): string | null {
+    let d = txt.replace(/\D/g, "").replace(/^0+/, "");
+    if (d.length === 9 && d.startsWith("9") && dddLoja) d = dddLoja + d;
+    if (d.length === 10 || d.length === 11) d = "55" + d;
+    return (d.length === 12 || d.length === 13) && d.startsWith("55") ? d : null;
+  }
+
+  function clicar() {
+    if (temNumero) return enviar(linkConversa);
+    setErroNumero("");
+    setPedirNumero(true);
+  }
+
+  async function confirmarNumero() {
+    const n = normalizar(numeroNovo);
+    if (!n) {
+      setErroNumero("Número incompleto. Digite com DDD, ex.: (99) 98116-8478.");
+      return;
+    }
+    setPedirNumero(false);
+    if (salvar && salvarNumero) salvarNumero(numeroNovo).catch(() => {});
+    const texto = new URL(linkConversa).searchParams.get("text") ?? "";
+    await enviar(`https://wa.me/${n}?text=${encodeURIComponent(texto)}`);
+  }
 
   async function gerar(): Promise<Blob> {
     const { toBlob } = await import("html-to-image");
@@ -67,7 +107,7 @@ export function EnviarImagemWhatsapp({
     }
   }
 
-  async function enviar() {
+  async function enviar(linkConversa: string) {
     setEstado("gerando");
     try {
       const blob = await gerar();
@@ -108,9 +148,47 @@ export function EnviarImagemWhatsapp({
 
   return (
     <div className="relative inline-flex flex-col items-end">
-      <button type="button" onClick={enviar} disabled={estado === "gerando"} className={className}>
+      <button type="button" onClick={clicar} disabled={estado === "gerando"} className={className}>
         {estado === "gerando" ? "Gerando imagem…" : "WhatsApp"}
       </button>
+      {pedirNumero && (
+        <div className="fixed left-1/2 top-24 z-50 w-96 max-w-[90vw] -translate-x-1/2 rounded-lg border-2 border-primary bg-surface p-4 text-left text-sm shadow-2xl">
+          <p className="mb-2 font-medium">Qual o WhatsApp do cliente?</p>
+          <input
+            autoFocus
+            type="tel"
+            inputMode="tel"
+            placeholder="(99) 98116-8478"
+            className="input"
+            value={numeroNovo}
+            onChange={(e) => setNumeroNovo(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                confirmarNumero();
+              }
+            }}
+          />
+          {erroNumero && <p className="mt-1 text-xs text-red-600">{erroNumero}</p>}
+          {salvarNumero && (
+            <label className="mt-2 flex items-center gap-2">
+              <input type="checkbox" checked={salvar} onChange={(e) => setSalvar(e.target.checked)} />
+              Salvar no cadastro do cliente
+            </label>
+          )}
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={confirmarNumero} className="btn-primary">
+              Abrir conversa
+            </button>
+            <button type="button" onClick={() => setPedirNumero(false)} className="btn-ghost">
+              Cancelar
+            </button>
+            <button type="button" onClick={() => { setPedirNumero(false); enviar(linkConversa); }} className="ml-auto text-xs text-muted underline">
+              escolher contato
+            </button>
+          </div>
+        </div>
+      )}
       {estado && estado !== "gerando" && (
         <div className="fixed left-1/2 top-24 z-50 w-96 max-w-[90vw] -translate-x-1/2 rounded-lg border-2 border-primary bg-surface p-4 text-sm shadow-2xl">
           {estado === "copiada" && (

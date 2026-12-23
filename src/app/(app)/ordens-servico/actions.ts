@@ -602,3 +602,17 @@ export async function deleteServiceOrder(id: string) {
   revalidatePath("/");
   redirect("/ordens-servico");
 }
+
+/**
+ * Botão WhatsApp da OS com cliente sem celular válido: o número digitado na
+ * hora fica salvo no cadastro do cliente (próxima vez já vai direto).
+ */
+export async function salvarCelularClienteOS(osId: string, celular: string) {
+  const { db } = await requireDbPermission("ordens_servico");
+  const digitos = celular.replace(/\D/g, "");
+  if (digitos.length < 10 || digitos.length > 13) return;
+  const os = await db.serviceOrder.findUnique({ where: { id: osId }, select: { partnerId: true } });
+  if (!os?.partnerId) return;
+  await db.partner.update({ where: { id: os.partnerId }, data: { celular: celular.trim() } });
+  revalidatePath(`/ordens-servico/${osId}`);
+}
