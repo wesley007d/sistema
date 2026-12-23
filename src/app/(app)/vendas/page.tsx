@@ -35,10 +35,10 @@ const MESES = [
 export default async function VendasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; mes?: string; operador?: string }>;
+  searchParams: Promise<{ status?: string; mes?: string; operador?: string; vend?: string }>;
 }) {
   const { user, db } = await requireDb();
-  const { status, mes, operador } = await searchParams;
+  const { status, mes, operador, vend } = await searchParams;
 
   // Vendedor (só `pdv`, sem `vendas`) enxerga apenas as próprias vendas.
   const ehVendedor = !can(user, "vendas");
@@ -67,12 +67,13 @@ export default async function VendasPage({
   const whereBase = {
     createdAt: { gte: de, lte: ate },
     ...(operadorFiltro ? { operadorId: operadorFiltro } : {}),
+    ...(vend ? { vendedorId: vend } : {}),
   };
 
-  const [vendas, resumo, vendedores] = await Promise.all([
+  const [vendas, resumo, vendedores, colaboradores] = await Promise.all([
     db.sale.findMany({
       where: { ...whereBase, ...(status ? { status } : {}) },
-      include: { partner: true, operador: true },
+      include: { partner: true, operador: true, vendedor: { select: { codigo: true, nome: true } } },
       orderBy: { numero: "desc" },
       take: 500,
     }),
@@ -88,6 +89,11 @@ export default async function VendasPage({
           select: { id: true, nome: true },
           orderBy: { nome: "asc" },
         }),
+    db.colaborador.findMany({
+      where: { funcao: { not: "MECANICO" } },
+      select: { id: true, codigo: true, nome: true, ativo: true },
+      orderBy: { codigo: "asc" },
+    }),
   ]);
 
   // opções de mês: "Hoje" + últimos 6 meses
@@ -99,7 +105,7 @@ export default async function VendasPage({
 
   const qs = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    const cur = { status, mes, operador, ...patch };
+    const cur = { status, mes, operador, vend, ...patch };
     for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
     const s = p.toString();
     return s ? `/vendas?${s}` : "/vendas";
@@ -159,11 +165,38 @@ export default async function VendasPage({
       </div>
 
       {/* Filtro por vendedor (só gerente/admin) */}
+      {colaboradores.length > 0 && (
+        <form method="get" className="mb-3 flex flex-wrap items-center gap-2">
+          {status && <input type="hidden" name="status" value={status} />}
+          {mes && <input type="hidden" name="mes" value={mes} />}
+          {operador && <input type="hidden" name="operador" value={operador} />}
+          <span className="text-xs font-medium uppercase text-muted">Quem vendeu</span>
+          <select name="vend" defaultValue={vend ?? ""} className="input w-56 py-1 text-sm">
+            <option value="">Todos</option>
+            {colaboradores.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.codigo} — {c.nome}
+                {c.ativo ? "" : " (inativo)"}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className="btn-ghost px-3 py-1 text-xs">
+            Filtrar
+          </button>
+          {vend && (
+            <Link href={qs({ vend: undefined })} className="text-xs text-primary">
+              limpar
+            </Link>
+          )}
+        </form>
+      )}
+
       {!ehVendedor && vendedores.length > 0 && (
         <form method="get" className="mb-3 flex flex-wrap items-center gap-2">
           {status && <input type="hidden" name="status" value={status} />}
           {mes && <input type="hidden" name="mes" value={mes} />}
-          <span className="text-xs font-medium uppercase text-muted">Vendedor</span>
+          {vend && <input type="hidden" name="vend" value={vend} />}
+          <span className="text-xs font-medium uppercase text-muted">Lançado por (login)</span>
           <select
             name="operador"
             defaultValue={operador ?? ""}
@@ -217,7 +250,8 @@ export default async function VendasPage({
               <th className="th">Nº</th>
               <th className="th">Data</th>
               <th className="th">Cliente</th>
-              {!ehVendedor && <th className="th">Vendedor</th>}
+              <th className="th">Vendedor</th>
+              {!ehVendedor && <th className="th">Lançado por</th>}
               <th className="th">Pagamento</th>
               <th className="th text-right">Total</th>
               <th className="th">Status</th>
@@ -226,7 +260,7 @@ export default async function VendasPage({
           <tbody>
             {vendas.length === 0 && (
               <tr>
-                <td className="td text-muted" colSpan={ehVendedor ? 6 : 7}>
+                <td className="td text-muted" colSpan={ehVendedor ? 7 : 8}>
                   Nenhuma venda em {periodoLabel}.{" "}
                   <Link href="/vendas/pdv" className="text-primary">
                     Abrir o PDV
@@ -246,6 +280,16 @@ export default async function VendasPage({
                 </td>
                 <td className="td text-muted">{dateTime(v.finalizadaEm ?? v.createdAt)}</td>
                 <td className="td">{v.partner?.nome ?? "Consumidor"}</td>
+                <td className="td">
+                  {v.vendedor ? (
+                    <>
+                      <span className="font-mono text-xs text-muted">{v.vendedor.codigo}</span>{" "}
+                      {v.vendedor.nome}
+                    </>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  )}
+                </td>
                 {!ehVendedor && (
                   <td className="td text-muted">{v.operador?.nome ?? "—"}</td>
                 )}
