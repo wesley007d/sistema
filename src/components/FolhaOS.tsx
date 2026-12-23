@@ -28,8 +28,18 @@ export function FolhaOS({
 
   return (
     <div className="mx-auto max-w-3xl bg-white p-4 text-[13px] sm:p-8 text-black">
-      <div className="mb-4 flex items-start justify-between border-b-2 border-black pb-3">
-        <div>
+      <div className="mb-4 flex items-start justify-between gap-4 border-b-2 border-black pb-3">
+        <div className="flex items-start gap-3">
+          {company?.logoUrl && (
+            // logo da loja (Configurações → Aparência); sai na impressão, no link e na foto do WhatsApp
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={company.logoUrl}
+              alt=""
+              className="block max-h-20 w-auto max-w-[9rem] shrink-0 object-contain"
+            />
+          )}
+          <div>
           <h1 className="text-lg font-bold">{company?.razaoSocial}</h1>
           <p>{company?.nomeFantasia}</p>
           <p>CNPJ: {company?.cnpj}</p>
@@ -37,6 +47,7 @@ export function FolhaOS({
             {company?.logradouro}, {company?.numero} — {company?.municipio}/
             {company?.uf} — Tel: {company?.telefone}
           </p>
+          </div>
         </div>
         <div className="text-right">
           <p className="font-bold">
