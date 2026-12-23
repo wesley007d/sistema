@@ -1,4 +1,4 @@
-import { linkWhatsapp, numeroWhatsapp } from "@/lib/whatsapp-orcamento";
+import { linkWhatsapp, mensagemWhatsapp, numeroWhatsapp } from "@/lib/whatsapp-orcamento";
 import { EnviarImagemWhatsapp } from "@/components/EnviarImagemWhatsapp";
 
 type Props = {
@@ -7,6 +7,8 @@ type Props = {
   clienteNome?: string | null;
   telefones: (string | null | undefined)[];
   className?: string;
+  /** nome da loja na mensagem */
+  loja?: string | null;
 };
 
 /**
@@ -20,11 +22,9 @@ export function BotaoWhatsappOrcamento({
   clienteNome,
   telefones,
   className,
+  loja,
 }: Props) {
-  const nome = clienteNome?.trim();
-  const primeiroNome =
-    nome && nome.toLowerCase() !== "consumidor" ? nome.split(/\s+/)[0] : null;
-  const texto = `${primeiroNome ? `Olá, ${primeiroNome}! ` : ""}Segue o seu orçamento nº ${numero}.`;
+  const texto = mensagemWhatsapp({ cliente: clienteNome, numero, loja });
   return (
     <EnviarImagemWhatsapp
       cupomVendaId={vendaId}

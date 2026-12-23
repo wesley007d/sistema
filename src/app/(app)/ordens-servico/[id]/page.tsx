@@ -13,7 +13,7 @@ import { opcoesMecanicos } from "@/lib/comissao";
 import { CancelarOSForm } from "./CancelarOSForm";
 import { FaturarOSForm } from "./FaturarOSForm";
 import { EscolherCliente } from "@/components/EscolherCliente";
-import { dddDaLoja, linkWhatsapp, numeroWhatsapp } from "@/lib/whatsapp-orcamento";
+import { dddDaLoja, linkWhatsapp, mensagemWhatsapp, numeroWhatsapp } from "@/lib/whatsapp-orcamento";
 import { FolhaOS } from "@/components/FolhaOS";
 import { EnviarImagemWhatsapp } from "@/components/EnviarImagemWhatsapp";
 import {
@@ -59,10 +59,13 @@ export default async function OSDetalhePage({
     where: { id: user.companyId },
   });
   const numeroCliente = numeroWhatsapp(os.partner?.celular, os.partner?.telefone);
-  const tituloOS = os.status === "ORCAMENTO" ? "o seu orçamento" : "a sua ordem de serviço";
-  const primeiroNome = os.partner?.nome?.trim().split(/\s+/)[0];
   // texto que já fica escrito na conversa (no jeito Ctrl+V)
-  const textoImagem = `${primeiroNome ? `Olá, ${primeiroNome}! ` : ""}Segue ${tituloOS} nº ${os.numero}.`;
+  const textoImagem = mensagemWhatsapp({
+    cliente: os.partner?.nome,
+    numero: os.numero,
+    loja: empresa?.nomeFantasia || empresa?.razaoSocial,
+    pronto: ["CONCLUIDA", "ENTREGUE"].includes(os.status),
+  });
 
   const vehicles = os.partnerId
     ? await db.vehicle.findMany({ where: { partnerId: os.partnerId } })

@@ -25,6 +25,11 @@ export default async function VendaDetalhePage({
   params: Promise<{ id: string }>;
 }) {
   const { user, db } = await requireDb();
+  const loja = await db.company.findUnique({
+    where: { id: user.companyId },
+    select: { nomeFantasia: true, razaoSocial: true },
+  });
+  const nomeLoja = loja?.nomeFantasia || loja?.razaoSocial || null;
   const { id } = await params;
   const venda = await db.sale.findUnique({
     where: { id },
@@ -78,6 +83,7 @@ export default async function VendaDetalhePage({
                   numero={venda.numero}
                   clienteNome={venda.partner?.nome}
                   telefones={[venda.partner?.celular, venda.partner?.telefone]}
+                  loja={nomeLoja}
                 />
                 <Link href={`/vendas/pdv?orcamento=${id}`} className="btn-ghost">
                   Editar orçamento

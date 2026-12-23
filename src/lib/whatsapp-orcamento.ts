@@ -121,3 +121,29 @@ export function dddDaLoja(telefone: string | null | undefined): string | null {
   if (d.startsWith("55") && d.length >= 12) d = d.slice(2);
   return d.length >= 10 ? d.slice(0, 2) : null;
 }
+
+/** "LUCAS SILVA" → "Lucas" (Consumidor/vazio → null). */
+export function primeiroNomeCliente(nome: string | null | undefined): string | null {
+  const n = nome?.trim().split(/\s+/)[0];
+  if (!n || n.toLowerCase() === "consumidor") return null;
+  return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
+}
+
+/**
+ * Texto que já vem escrito na conversa do WhatsApp junto com a foto.
+ * `pronto`: OS concluída/entregue (avisa que o serviço ficou pronto).
+ */
+export function mensagemWhatsapp(opts: {
+  cliente: string | null | undefined;
+  numero: number;
+  loja?: string | null;
+  pronto?: boolean;
+}): string {
+  const nome = primeiroNomeCliente(opts.cliente);
+  const ola = nome ? `Olá, ${nome}, tudo bem?` : "Olá, tudo bem?";
+  const da = opts.loja?.trim() ? ` da ${opts.loja.trim()}` : "";
+  const corpo = opts.pronto
+    ? `Seu serviço está pronto! Segue a sua ordem de serviço nº ${opts.numero}${da}.`
+    : `Segue o seu orçamento nº ${opts.numero}${da}.`;
+  return `${ola} ${corpo} Qualquer dúvida, estamos à disposição!`;
+}

@@ -17,6 +17,11 @@ function motivoDe(obs: string | null) {
 
 export default async function OrcamentosPage() {
   const { user, db } = await requireDb();
+  const loja = await db.company.findUnique({
+    where: { id: user.companyId },
+    select: { nomeFantasia: true, razaoSocial: true },
+  });
+  const nomeLoja = loja?.nomeFantasia || loja?.razaoSocial || null;
   const ehAdmin = user.role === "ADMIN";
   const orcamentos = await db.sale.findMany({
       where: { status: { in: ["ORCAMENTO", "ORCAMENTO_CANCELADO"] } },
@@ -108,6 +113,7 @@ export default async function OrcamentosPage() {
                       numero={o.numero}
                       clienteNome={o.partner?.nome}
                       telefones={[o.partner?.celular, o.partner?.telefone]}
+                      loja={nomeLoja}
                     />
                     <Link
                       href={`/vendas/pdv?orcamento=${o.id}`}
