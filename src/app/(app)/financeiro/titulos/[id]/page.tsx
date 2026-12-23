@@ -8,6 +8,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { money, date, dateTime } from "@/lib/format";
 import { hojeISO } from "@/lib/fuso";
 import { pixDaLoja } from "@/lib/pix-loja";
+import { calcularJuros } from "@/lib/juros";
 import { AvisoCaixa, CamposBaixa } from "./CamposBaixa";
 import { getOpenCashSession } from "@/lib/caixa";
 import {
@@ -43,6 +44,11 @@ export default async function TituloDetalhePage({
   if (!full && titulo.tipo !== "RECEBER") redirect("/financeiro/titulos");
 
   const saldo = titulo.valor - titulo.valorPago;
+  const empresaJuros = await db.company.findUnique({
+    where: { id: user.companyId },
+    select: { jurosAtrasoMes: true },
+  });
+  const juros = calcularJuros(titulo, empresaJuros?.jurosAtrasoMes ?? 0);
   const aberto = titulo.status === "ABERTO" || titulo.status === "PARCIAL";
   const hojeInput = hojeISO();
 
@@ -69,6 +75,23 @@ export default async function TituloDetalhePage({
             <Row label="Valor" value={money(titulo.valor)} />
             <Row label="Pago" value={money(titulo.valorPago)} />
             <Row label="Saldo" value={money(saldo)} />
+            {juros.valor > 0 && (
+              <>
+                <div className="flex justify-between text-red-700">
+                  <span>
+                    Juros de atraso
+                    <span className="block text-xs">
+                      {juros.dias} dia(s) · {String(juros.pct).replace(".", ",")}% ao mês
+                    </span>
+                  </span>
+                  <span className="text-right">{money(juros.valor)}</span>
+                </div>
+                <div className="flex justify-between font-bold">
+                  <span>Total para quitar hoje</span>
+                  <span className="text-right">{money(saldo + juros.valor)}</span>
+                </div>
+              </>
+            )}
             <Row label="Status" value={titulo.status.toLowerCase()} />
             <Row label="Categoria" value={titulo.categoria ?? "—"} />
             <Row label="Parceiro" value={titulo.partner?.nome ?? "—"} />
@@ -111,7 +134,7 @@ export default async function TituloDetalhePage({
                   </>
                 )}
                 <CamposBaixa
-                  saldo={saldo}
+                  saldo={saldo + juros.valor}
                   pix={titulo.tipo === "RECEBER" ? await pixDaLoja(db, user.companyId) : null}
                   txid={titulo.serviceOrder ? `OS${titulo.serviceOrder.numero}` : titulo.sale ? `VENDA${titulo.sale.numero}` : "TITULO"}
                 />

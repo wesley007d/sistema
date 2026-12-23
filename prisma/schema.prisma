@@ -33,6 +33,7 @@ model Company {
   email            String?
   telefone         String?
   chavePix         String? // chave Pix da loja p/ QR Code no PDV/caixa (opcional)
+  jurosAtrasoMes   Float     @default(0) // % ao mês cobrado na conta a receber vencida (0 = sem juros)
   cep              String?
   logradouro       String?
   numero           String?
@@ -621,6 +622,8 @@ model FinancialEntry {
   valorPago      Float         @default(0)
   vencimento     DateTime
   pagoEm         DateTime?
+  /// até quando os juros de atraso já foram somados no valor (null = desde o vencimento)
+  jurosAte       DateTime?
   formaPagamento String?
   observacao     String?
   createdAt      DateTime      @default(now())

@@ -11,6 +11,7 @@ import {
 import { bool, optStr, parseNumber, str } from "@/lib/format";
 import { recomputeEntryStatus } from "@/lib/finance";
 import { getOpenCashSession } from "@/lib/caixa";
+import { calcularJuros } from "@/lib/juros";
 
 const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -97,7 +98,28 @@ export async function baixarTitulo(entryId: string, formData: FormData) {
     if (entry.status === "CANCELADO")
       throw new Error("Título cancelado não pode ser baixado.");
     const pago = entry.settlements.reduce((s, x) => s + x.valor, 0);
-    const saldo = r2(entry.valor - pago);
+    let saldo = r2(entry.valor - pago);
+
+    // conta a receber vencida: soma os juros de atraso no valor antes de receber
+    if (entry.tipo === "RECEBER") {
+      const empresa = await tx.company.findUnique({
+        where: { id: user.companyId },
+        select: { jurosAtrasoMes: true },
+      });
+      const juros = calcularJuros(entry, empresa?.jurosAtrasoMes ?? 0);
+      if (juros.valor > 0) {
+        const nota = `Juros de atraso: R$ ${juros.valor.toFixed(2).replace(".", ",")} (${juros.dias} dia(s), ${String(juros.pct).replace(".", ",")}% ao mês)`;
+        await tx.financialEntry.update({
+          where: { id: entryId },
+          data: {
+            valor: r2(entry.valor + juros.valor),
+            jurosAte: new Date(),
+            observacao: entry.observacao ? `${entry.observacao}\n${nota}` : nota,
+          },
+        });
+        saldo = r2(saldo + juros.valor);
+      }
+    }
     if (valor > saldo + 0.001)
       throw new Error(`Valor acima do saldo devedor (${saldo.toFixed(2)}).`);
 

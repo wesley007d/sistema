@@ -10,6 +10,7 @@ import { criarTitulo } from "../actions";
 import { FILTRO_CREDIARIO } from "@/lib/os-caixa";
 import { hojeISO } from "@/lib/fuso";
 import { LinhaLink } from "@/components/LinhaLink";
+import { calcularJuros } from "@/lib/juros";
 import { BuscaAoDigitar } from "@/components/BuscaAoDigitar";
 
 export const dynamic = "force-dynamic";
@@ -74,7 +75,7 @@ export default async function TitulosPage({
       }));
   }
 
-  const [titulos, parceiros] = await Promise.all([
+  const [titulos, parceiros, empresaJuros] = await Promise.all([
     db.financialEntry.findMany({
       where,
       include: {
@@ -86,7 +87,9 @@ export default async function TitulosPage({
       take: 300,
     }),
     db.partner.findMany({ where: { ativo: true }, orderBy: { nome: "asc" } }),
+    db.company.findUnique({ where: { id: user.companyId }, select: { jurosAtrasoMes: true } }),
   ]);
+  const pctJuros = empresaJuros?.jurosAtrasoMes ?? 0;
 
   const hojeInput = hojeISO();
   const totalSaldo = titulos
@@ -202,6 +205,7 @@ export default async function TitulosPage({
         )}
         {titulos.map((t) => {
           const saldo = t.valor - t.valorPago;
+          const juros = calcularJuros(t, pctJuros);
           const aberto = t.status === "ABERTO" || t.status === "PARCIAL";
           const vencido = aberto && t.vencimento < amanha;
           return (
@@ -238,6 +242,11 @@ export default async function TitulosPage({
                     {t.valorPago > 0 && (
                       <span className="block text-xs text-muted">
                         pago {money(t.valorPago)} · resta {money(saldo)}
+                      </span>
+                    )}
+                    {juros.valor > 0 && (
+                      <span className="block text-xs text-red-700">
+                        + juros {money(juros.valor)} ({juros.dias} dia(s))
                       </span>
                     )}
                   </span>

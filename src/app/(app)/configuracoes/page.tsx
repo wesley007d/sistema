@@ -75,6 +75,7 @@ async function saveCompany(formData: FormData) {
     serieNFe: Number(str(formData.get("serieNFe")) || "1"),
     serieNFSe: Number(str(formData.get("serieNFSe")) || "1"),
     aliquotaSimples: parseNumber(formData.get("aliquotaSimples")),
+    jurosAtrasoMes: Math.min(10, Math.max(0, parseNumber(formData.get("jurosAtrasoMes")))),
   };
   await db.company.update({ where: { id: user.companyId }, data });
   revalidatePath("/configuracoes");
@@ -291,6 +292,18 @@ export default async function ConfiguracoesPage() {
               <p className="mt-1 text-xs text-muted">
                 Preenchida, o PDV e o caixa mostram um QR Code Pix com o valor da venda.
                 O dinheiro cai direto na conta dessa chave; confira o recebimento no app do banco.
+              </p>
+            </div>
+            <div>
+              <Field
+                label="Juros de atraso (% ao mês)"
+                name="jurosAtrasoMes"
+                type="number"
+                step="0.01"
+                defaultValue={c.jurosAtrasoMes}
+              />
+              <p className="mt-1 text-xs text-muted">
+                Somado na conta a receber vencida, proporcional aos dias (ex.: 1% ao mês). 0 = sem juros.
               </p>
             </div>
           </div>
