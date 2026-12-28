@@ -292,6 +292,7 @@ model StockMovement {
   origem     String? // VENDA, OS, NFE_ENTRADA, MANUAL, DEVOLUCAO
   origemId   String?
   observacao String?
+  fornecedor String? // de quem comprou (entrada manual ou nota)
   createdAt  DateTime @default(now())
 
   @@index([companyId])

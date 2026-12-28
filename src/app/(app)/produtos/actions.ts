@@ -138,6 +138,7 @@ export async function createProduct(formData: FormData) {
           saldoApos: estoqueInicial,
           origem: "MANUAL",
           observacao: "Estoque inicial no cadastro",
+          fornecedor: optStr(formData.get("fornecedor"))?.slice(0, 120) ?? null,
         },
       });
       if (estoqueInicial > 0)
@@ -297,6 +298,10 @@ export async function adjustStock(id: string, formData: FormData) {
         saldoApos: saldo,
         origem: "MANUAL",
         observacao,
+        fornecedor:
+          tipo === "ENTRADA"
+            ? (optStr(formData.get("fornecedor"))?.slice(0, 120) ?? null)
+            : null,
       },
     });
     if (tipo === "ENTRADA")

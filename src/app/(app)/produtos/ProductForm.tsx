@@ -6,6 +6,9 @@ import { AutorizacaoAdmin } from "@/components/AutorizacaoAdmin";
 import { BuscarFotoGoogle } from "./BuscarFotoGoogle";
 import { EtiquetaPrevia } from "./EtiquetaPrevia";
 import { PrecoCalculator } from "./PrecoCalculator";
+import { ComprasAnteriores } from "./ComprasAnteriores";
+import { CampoFornecedor } from "@/components/CampoFornecedor";
+import type { CompraProduto } from "@/lib/compras-produto";
 
 export function ProductForm({
   action,
@@ -13,12 +16,18 @@ export function ProductForm({
   categorias,
   categoriaAtual,
   isAdmin = true,
+  compras,
+  fornecedores = [],
 }: {
   action: (formData: FormData) => void;
   product?: Product;
   categorias: string[];
   categoriaAtual?: string | null;
   isAdmin?: boolean;
+  /** compras da peça (edição); ausente = não mostra */
+  compras?: CompraProduto[];
+  /** sugestões do campo Fornecedor (cadastro novo) */
+  fornecedores?: string[];
 }) {
   const isEdit = !!product;
   // Editar o cadastro de um produto existente é só do administrador geral.
@@ -168,12 +177,14 @@ export function ProductForm({
               placeholder="0"
             />
           )}
+          {!isEdit && <CampoFornecedor nomes={fornecedores} />}
           <Field
             label="Localização (prateleira)"
             name="localizacao"
             defaultValue={product?.localizacao}
           />
         </div>
+        {compras && <ComprasAnteriores compras={compras} />}
       </section>
 
       <section className="card p-5">

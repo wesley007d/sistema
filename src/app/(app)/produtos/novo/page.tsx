@@ -3,12 +3,16 @@ import { PageHeader } from "@/components/PageHeader";
 import { CatalogoTabs } from "@/components/CatalogoTabs";
 import { ProductForm } from "../ProductForm";
 import { createProduct } from "../actions";
+import { nomesFornecedores } from "@/lib/compras-produto";
 
 export const dynamic = "force-dynamic";
 
 export default async function NovoProdutoPage() {
   const { user, db } = await requireDb();
-  const categorias = await db.category.findMany({ orderBy: { nome: "asc" } });
+  const [categorias, fornecedores] = await Promise.all([
+    db.category.findMany({ orderBy: { nome: "asc" } }),
+    nomesFornecedores(db),
+  ]);
   return (
     <div>
       <CatalogoTabs canServicos={can(user, "servicos")} />
@@ -20,6 +24,7 @@ export default async function NovoProdutoPage() {
         action={createProduct}
         categorias={categorias.map((c) => c.nome)}
         isAdmin={user.role === "ADMIN"}
+        fornecedores={fornecedores}
       />
     </div>
   );

@@ -306,6 +306,7 @@ export async function lancarEstoque(docId: string, formData: FormData) {
         origem: "NFE_ENTRADA",
         origemId: doc.id,
         observacao,
+        fornecedor: doc.emitenteNome,
       });
     }
     await tx.stockMovement.createMany({ data: movimentos });
