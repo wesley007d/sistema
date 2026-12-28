@@ -3,6 +3,7 @@ import { requireDb } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { SubmitButton } from "@/components/SubmitButton";
 import { money, date, num } from "@/lib/format";
+import { diaISO } from "@/lib/fuso";
 import { importXml } from "./actions";
 import { LinhaLink } from "@/components/LinhaLink";
 
@@ -55,14 +56,18 @@ export default async function XmlPage({
     manuais.set(chave, g);
   }
   const linhas = [
-    ...docs.map((d) => ({ kind: "xml" as const, quando: d.createdAt, d })),
+    ...docs.map((d) => ({ kind: "xml" as const, dia: diaISO(d.dataEmissao ?? d.createdAt), quando: d.createdAt, d })),
     ...[...manuais.entries()].map(([chave, g]) => ({
       kind: "manual" as const,
+      dia: diaISO(g.dia),
       quando: g.dia,
       chave,
       g,
     })),
-  ].sort((a, b) => b.quando.getTime() - a.quando.getTime());
+  ].sort(
+    // pela data mostrada na coluna (mais nova em cima); no mesmo dia, o último a entrar
+    (a, b) => b.dia.localeCompare(a.dia) || b.quando.getTime() - a.quando.getTime(),
+  );
 
   return (
     <div>
@@ -121,7 +126,7 @@ export default async function XmlPage({
             <tr>
               <th className="th">Emitente</th>
               <th className="th">Tipo / Nº</th>
-              <th className="th">Emissão</th>
+              <th className="th">Data</th>
               <th className="th text-right">Itens</th>
               <th className="th text-right">Valor</th>
               <th className="th">Status</th>
