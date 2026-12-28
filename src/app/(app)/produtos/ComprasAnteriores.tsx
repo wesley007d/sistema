@@ -4,58 +4,62 @@ import { dateTime, money, num } from "@/lib/format";
 const dia = (d: Date) => dateTime(d).split(",")[0];
 const quem = (c: CompraProduto) => c.fornecedor ?? "fornecedor não informado";
 
-/** Preço antigo de compra + de quem comprou, abaixo dos preços do produto. */
-export function ComprasAnteriores({ compras }: { compras: CompraProduto[] }) {
-  const anterior = compras[1];
+function Linha({ rotulo, compra }: { rotulo: string; compra: CompraProduto }) {
   return (
-    <div className="mt-5 border-t border-border pt-4">
-      <h3 className="text-sm font-semibold">Últimas compras</h3>
-      {compras.length === 0 ? (
-        <p className="mt-1 text-xs text-muted">Nenhuma compra registrada desta peça.</p>
-      ) : (
-        <>
-          <p className="mt-1 text-sm">
-            {anterior ? (
-              <>
-                Preço antigo de compra: <b>{money(anterior.custo)}</b>{" "}
-                <span className="text-muted">
-                  · {quem(anterior)} · {dia(anterior.data)}
-                </span>
-              </>
-            ) : (
-              <span className="text-muted">
-                Só há uma compra registrada; o preço antigo aparece a partir da segunda.
-              </span>
-            )}
-          </p>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr>
-                  <th className="th">Data</th>
-                  <th className="th">Fornecedor</th>
-                  <th className="th text-right">Qtd</th>
-                  <th className="th text-right">Preço de compra</th>
-                </tr>
-              </thead>
+    <p>
+      {rotulo}: <b>{money(compra.custo)}</b>{" "}
+      <span className="text-muted">
+        · {quem(compra)} · {dia(compra.data)}
+      </span>
+    </p>
+  );
+}
+
+/**
+ * Última compra e preço antigo, em duas linhas, abaixo dos preços do produto.
+ * As compras mais velhas ficam recolhidas em "ver histórico".
+ */
+export function ComprasAnteriores({ compras }: { compras: CompraProduto[] }) {
+  const [ultima, anterior] = compras;
+  if (!ultima) return null;
+  const variacao = anterior ? (ultima.custo / anterior.custo - 1) * 100 : 0;
+  const pct = Math.abs(variacao).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+
+  return (
+    <div className="mt-5 space-y-1 border-t border-border pt-4 text-sm">
+      <Linha rotulo="Última compra" compra={ultima} />
+      {anterior && <Linha rotulo="Preço antigo" compra={anterior} />}
+      {pct !== "0" && (
+        <p className={`text-xs font-medium ${variacao > 0 ? "text-red-600" : "text-green-700"}`}>
+          {variacao > 0 ? "▲ subiu" : "▼ baixou"} {pct}% desde a compra anterior
+        </p>
+      )}
+      {compras.length > 2 && (
+        <details>
+          <summary className="cursor-pointer text-xs text-primary">
+            ver histórico ({compras.length} compras)
+          </summary>
+          <div className="mt-2 max-h-56 overflow-auto">
+            <table className="w-full text-xs">
               <tbody>
-                {compras.map((c, i) => (
-                  <tr key={c.id}>
-                    <td className="td whitespace-nowrap">{dia(c.data)}</td>
-                    <td className={`td ${c.fornecedor ? "" : "text-muted"}`}>{quem(c)}</td>
-                    <td className="td text-right">{num(c.quantidade)}</td>
-                    <td className="td whitespace-nowrap text-right font-medium">
+                {compras.map((c) => (
+                  <tr key={c.id} className="border-b border-border last:border-0">
+                    <td className="whitespace-nowrap py-1.5 pr-3">{dia(c.data)}</td>
+                    <td className={`py-1.5 pr-3 ${c.fornecedor ? "" : "text-muted"}`}>
+                      {quem(c)}
+                    </td>
+                    <td className="whitespace-nowrap py-1.5 pr-3 text-right">
+                      {num(c.quantidade)}
+                    </td>
+                    <td className="whitespace-nowrap py-1.5 text-right font-medium">
                       {money(c.custo)}
-                      {i === 0 && (
-                        <span className="ml-1 text-xs font-normal text-muted">(última)</span>
-                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </>
+        </details>
       )}
     </div>
   );

@@ -15,7 +15,7 @@ export interface CompraProduto {
 export async function comprasDoProduto(
   db: ScopedDb,
   productId: string,
-  limite = 5,
+  limite = 20,
 ): Promise<CompraProduto[]> {
   const movs = await db.stockMovement.findMany({
     where: {
