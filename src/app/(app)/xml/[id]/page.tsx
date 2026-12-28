@@ -229,7 +229,7 @@ export default async function XmlDetalhePage({
             <col className="w-32" />
             <col className="w-24" />
             <col className="w-28" />
-            {podeEntrada && <col className="w-36" />}
+            {podeEntrada && <col className="w-[8.25rem]" />}
             {podeEntrada && <col className="w-28" />}
             <col className="w-60" />
           </colgroup>
