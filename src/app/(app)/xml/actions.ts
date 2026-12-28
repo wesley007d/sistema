@@ -9,7 +9,7 @@ import { FORMAS_TPAG, parseNfeXml } from "@/lib/xml/parse-nfe";
 import { getDefaultCashAccount } from "@/lib/finance";
 import { gerarSkuProduto } from "@/lib/produto-sku";
 import { espalharMarca, marcaPeloGtin } from "@/lib/marca-ean";
-import { vendaPorMargem } from "@/lib/preco";
+import { vendaPorLucro } from "@/lib/preco";
 
 /** Importa um ou mais arquivos XML (NF-e / NFS-e) de entrada */
 export async function importXml(formData: FormData) {
@@ -304,8 +304,8 @@ export async function lancarEstoque(docId: string, formData: FormData) {
   const lerMargem = (campo: string) => {
     const s = str(formData.get(campo));
     const m = s ? parseNumber(s) : null;
-    if (m != null && (m < 0 || m >= 100))
-      throw new Error("A margem precisa ser de 0% até 99% (é a parte do preço de venda que é lucro).");
+    if (m != null && m < 0)
+      throw new Error("A porcentagem de lucro não pode ser negativa.");
     return m;
   };
   const margemGeral = lerMargem("margem");
@@ -338,7 +338,7 @@ export async function lancarEstoque(docId: string, formData: FormData) {
           estoque: { increment: it.quantidade },
           ...(it.valorUnit ? { precoCusto: it.valorUnit } : {}),
           ...(it.valorUnit && margem != null
-            ? { precoVenda: vendaPorMargem(it.valorUnit, margem) }
+            ? { precoVenda: vendaPorLucro(it.valorUnit, margem) }
             : {}),
         },
         select: { id: true, estoque: true },

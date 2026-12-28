@@ -10,7 +10,7 @@ import {
 } from "react";
 import { BuscaItem, type ItemBusca } from "@/components/BuscaItem";
 import { money, num } from "@/lib/format";
-import { vendaPorMargem } from "@/lib/preco";
+import { vendaPorLucro } from "@/lib/preco";
 import { FORM_CRIAR_TODOS, FORM_LANCAR } from "./form-lancar";
 
 export interface ProdutoOpcao {
@@ -82,7 +82,6 @@ export function MargemGeral() {
       type="number"
       name="margem"
       min={0}
-      max={99}
       step="0.01"
       value={geral}
       onChange={(e) => setGeral(e.target.value)}
@@ -109,7 +108,7 @@ export function MargemItem({
   const usada = propria.trim() || geral.trim();
   const pct = Number(usada);
   const venda =
-    usada && custo > 0 && pct >= 0 && pct <= 99 ? vendaPorMargem(custo, pct) : null;
+    usada && custo > 0 && pct >= 0 ? vendaPorLucro(custo, pct) : null;
   // lucro por unidade com o preço que vai valer (o novo ou o que o produto mantém)
   const precoFinal = venda ?? vendaAtual;
   const lucro = precoFinal != null && custo > 0 ? precoFinal - custo : null;
@@ -122,7 +121,6 @@ export function MargemItem({
           name={`margem_${itemId}`}
           form={FORM_LANCAR}
           min={0}
-          max={99}
           step="0.01"
           value={propria}
           placeholder={geral || "—"}

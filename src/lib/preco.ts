@@ -1,15 +1,16 @@
+const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
 /**
- * Margem de lucro sobre o PREÇO DE VENDA (não markup sobre o custo):
- * margem 70% → do preço de venda, 70% é lucro e 30% é custo.
- * venda = custo / (1 − margem); ex.: custo 10,00 com 70% → 33,33.
+ * Porcentagem de lucro SOBRE O CUSTO, sem limite (regra da loja desde
+ * 28/12/2026; antes era margem sobre o preço de venda).
+ * venda = custo × (1 + %); ex.: custo 10,00 com 40% → 14,00; com 200% → 30,00.
  */
-export function vendaPorMargem(custo: number, margemPct: number): number {
-  if (!(margemPct < 100)) return NaN;
-  return Math.round((custo / (1 - margemPct / 100) + Number.EPSILON) * 100) / 100;
+export function vendaPorLucro(custo: number, pct: number): number {
+  return r2(custo * (1 + pct / 100));
 }
 
-/** Margem (%) que um preço de venda dá sobre ele mesmo. */
-export function margemDe(custo: number, venda: number): number {
-  if (!(venda > 0)) return NaN;
-  return Math.round(((1 - custo / venda) * 100 + Number.EPSILON) * 100) / 100;
+/** Porcentagem de lucro sobre o custo que um preço de venda dá. */
+export function lucroPctDe(custo: number, venda: number): number {
+  if (!(custo > 0)) return NaN;
+  return r2((venda / custo - 1) * 100);
 }
