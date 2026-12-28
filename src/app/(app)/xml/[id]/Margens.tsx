@@ -132,10 +132,17 @@ export function MargemItem({
       </td>
       <td className="td whitespace-nowrap text-right tabular-nums">
         {venda != null ? (
-          <span className="font-medium">{money(venda)}</span>
+          <span className="font-bold">{money(venda)}</span>
         ) : (
-          <span className="text-xs text-muted">
-            {vendaAtual != null ? `mantém ${money(vendaAtual)}` : "não muda"}
+          <span className="text-xs uppercase text-muted">
+            {vendaAtual != null ? (
+              <>
+                <span className="block">mantém</span>
+                {money(vendaAtual)}
+              </>
+            ) : (
+              "não muda"
+            )}
           </span>
         )}
       </td>
