@@ -200,6 +200,7 @@ export default async function XmlDetalhePage({
             <tr>
               <th className="th">Cód.</th>
               <th className="th">Descrição</th>
+              <th className="th">Marca</th>
               <th className="th text-right">Qtd</th>
               <th className="th text-right">Vlr unit.</th>
               {podeEntrada && <th className="th">Margem</th>}
@@ -215,6 +216,15 @@ export default async function XmlDetalhePage({
                   <span className="block text-xs text-muted">
                     NCM {it.ncm ?? "-"} · CFOP {it.cfop ?? "-"}
                   </span>
+                </td>
+                <td className="td">
+                  {it.product?.marca ? (
+                    <span className="font-semibold">{it.product.marca}</span>
+                  ) : (
+                    <span className="text-xs text-muted">
+                      {it.product ? "sem marca" : "—"}
+                    </span>
+                  )}
                 </td>
                 <td className="td text-right">
                   {num(it.quantidade)} {it.unidade}
