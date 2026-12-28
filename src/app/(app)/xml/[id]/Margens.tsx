@@ -90,3 +90,38 @@ export function MargemItem({
     </div>
   );
 }
+
+/** Barra presa no rodapé da tela: lança a nota sem precisar subir a página. */
+export function BarraLancar({
+  vinculados,
+  naoVinculados,
+}: {
+  vinculados: number;
+  naoVinculados: number;
+}) {
+  const [enviando, setEnviando] = useState(false);
+  return (
+    <div className="card sticky bottom-3 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 p-4 shadow-lg">
+      <p className="text-sm">
+        <b>{vinculados}</b> item(ns) pronto(s) para lançar.
+        {naoVinculados > 0 && (
+          <span className="block text-amber-700">
+            {naoVinculados} item(ns) ainda sem produto vinculado NÃO entram no estoque.
+          </span>
+        )}
+      </p>
+      <button
+        type="submit"
+        form={FORM_LANCAR}
+        className="btn-primary"
+        disabled={enviando || vinculados === 0}
+        onClick={(e) => {
+          // trava o segundo clique, depois que este já enviou o formulário
+          if (e.currentTarget.form?.checkValidity()) setTimeout(() => setEnviando(true), 0);
+        }}
+      >
+        {enviando ? "Aguarde…" : "Lançar em estoque"}
+      </button>
+    </div>
+  );
+}

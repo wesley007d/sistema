@@ -14,7 +14,7 @@ import {
   vincularItem,
 } from "../actions";
 
-import { MargemGeral, MargemItem, MargensProvider } from "./Margens";
+import { BarraLancar, MargemGeral, MargemItem, MargensProvider } from "./Margens";
 import { FORM_LANCAR } from "./form-lancar";
 
 export const dynamic = "force-dynamic";
@@ -279,6 +279,10 @@ export default async function XmlDetalhePage({
           </tbody>
         </table>
       </section>
+
+      {podeEntrada && (
+        <BarraLancar vinculados={vinculados} naoVinculados={naoVinculados} />
+      )}
 
       <div className="mt-6 flex items-center justify-between">
         <Link href="/xml" className="text-sm text-primary">
