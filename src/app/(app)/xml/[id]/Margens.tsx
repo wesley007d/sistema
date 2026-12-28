@@ -10,7 +10,7 @@ import {
 } from "react";
 import { BuscaItem, type ItemBusca } from "@/components/BuscaItem";
 import { money, num } from "@/lib/format";
-import { vendaPorLucro } from "@/lib/preco";
+import { vendaPorMargem } from "@/lib/preco";
 import { FORM_CRIAR_TODOS, FORM_LANCAR } from "./form-lancar";
 
 export interface ProdutoOpcao {
@@ -82,6 +82,7 @@ export function MargemGeral() {
       type="number"
       name="margem"
       min={0}
+      max={99.99}
       step="0.01"
       value={geral}
       onChange={(e) => setGeral(e.target.value)}
@@ -108,9 +109,10 @@ export function MargemItem({
   const usada = propria.trim() || geral.trim();
   const pct = Number(usada);
   const venda =
-    usada && custo > 0 && pct >= 0 ? vendaPorLucro(custo, pct) : null;
+    usada && custo > 0 && pct >= 0 && pct < 100 ? vendaPorMargem(custo, pct) : null;
   // lucro por unidade com o preço que vai valer (o novo ou o que o produto mantém)
   const precoFinal = venda ?? vendaAtual;
+  const passou = usada !== "" && pct >= 100;
   const lucro = precoFinal != null && custo > 0 ? precoFinal - custo : null;
 
   return (
@@ -121,6 +123,7 @@ export function MargemItem({
           name={`margem_${itemId}`}
           form={FORM_LANCAR}
           min={0}
+          max={99.99}
           step="0.01"
           value={propria}
           placeholder={geral || "—"}
@@ -133,11 +136,13 @@ export function MargemItem({
         {/* o mt-5 de cima compensa esta linha: o campo segue no meio da linha */}
         <span
           className={`block h-5 whitespace-nowrap pt-1 text-right text-[11px] font-semibold uppercase tabular-nums ${
-            lucro != null && lucro < 0.005 ? "text-red-600" : "text-green-700"
+            passou || (lucro != null && lucro < 0.005) ? "text-red-600" : "text-green-700"
           }`}
         >
-          {lucro != null &&
-            `${lucro <= -0.005 ? "Prejuízo" : "Lucro"} ${money(Math.abs(lucro))}`}
+          {passou
+            ? "Máximo 99,99%"
+            : lucro != null &&
+              `${lucro <= -0.005 ? "Prejuízo" : "Lucro"} ${money(Math.abs(lucro))}`}
         </span>
       </td>
       <td className="td whitespace-nowrap text-right tabular-nums">

@@ -177,12 +177,13 @@ export default async function XmlDetalhePage({
               </span>
             </label>
             <label className="block border-t border-border pt-4">
-              <span className="font-medium">Preço de venda: lucro geral (%)</span>
+              <span className="font-medium">Preço de venda: margem de lucro geral (%)</span>
               <span className="block text-xs text-muted">
-                Porcentagem em cima do custo (ex.: custo R$ 10,00 com 40% = venda R$ 14,00;
-                com 200% = venda R$ 30,00). Produto com lucro diferente: preencha a coluna
-                “Lucro %” na lista abaixo; quem ficar em branco usa esta. Deixe esta em
-                branco para não mexer nos preços dos demais.
+                Ao lançar, o preço de venda de cada produto da nota é calculado para que
+                esta porcentagem do preço seja lucro (ex.: custo R$ 10,00 com 70% de
+                margem = venda R$ 33,33). Produto com margem diferente: preencha a coluna
+                “Margem” na lista de itens abaixo; quem ficar em branco usa esta. Deixe
+                esta em branco para não mexer nos preços dos demais.
               </span>
               <span className="mt-1 flex items-center gap-2">
                 <MargemGeral />
@@ -239,7 +240,7 @@ export default async function XmlDetalhePage({
               <th className="th">Marca</th>
               <th className="th text-right">Qtd</th>
               <th className="th text-right">Vlr unit.</th>
-              {podeEntrada && <th className="th text-right">Lucro %</th>}
+              {podeEntrada && <th className="th text-right">Margem %</th>}
               {podeEntrada && <th className="th text-right">Venda</th>}
               <th className="th">Produto vinculado</th>
             </tr>

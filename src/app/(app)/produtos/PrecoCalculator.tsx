@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { lucroPctDe, vendaPorLucro } from "@/lib/preco";
+import { margemDe, vendaPorMargem } from "@/lib/preco";
 function num(s: string): number {
   const n = Number(String(s).replace(",", "."));
   return Number.isFinite(n) ? n : NaN;
 }
 
 /**
- * Custo × Lucro (%) ⇄ Preço de venda, recalculado ao digitar.
- * Porcentagem sobre o custo, sem limite — ver `@/lib/preco`.
+ * Custo × Margem de lucro (%) ⇄ Preço de venda, recalculado ao digitar.
+ * Margem sobre o preço de venda (não markup) — ver `@/lib/preco`.
  * Os três são campos reais do formulário (precoCusto, margemLucro, precoVenda);
  * a margem é só um auxílio de cálculo — o que se salva é custo e venda.
  * `readOnly` = só exibe (usado quando o usuário não é admin: preço é bloqueado).
@@ -27,31 +27,31 @@ export function PrecoCalculator({
   const [custoStr, setCusto] = useState(custo ? String(custo) : "");
   const [vendaStr, setVenda] = useState(venda ? String(venda) : "");
   const [margemStr, setMargem] = useState(
-    temValores ? String(lucroPctDe(custo!, venda!)) : "",
+    temValores ? String(margemDe(custo!, venda!)) : "",
   );
 
   function aoMudarCusto(v: string) {
     setCusto(v);
     const c = num(v);
     const m = num(margemStr);
-    if (Number.isFinite(c) && Number.isFinite(m)) {
-      setVenda(String(vendaPorLucro(c, m)));
+    if (Number.isFinite(c) && Number.isFinite(m) && m < 100) {
+      setVenda(String(vendaPorMargem(c, m)));
     }
   }
   function aoMudarMargem(v: string) {
     setMargem(v);
     const c = num(custoStr);
     const m = num(v);
-    if (Number.isFinite(c) && Number.isFinite(m)) {
-      setVenda(String(vendaPorLucro(c, m)));
+    if (Number.isFinite(c) && Number.isFinite(m) && m < 100) {
+      setVenda(String(vendaPorMargem(c, m)));
     }
   }
   function aoMudarVenda(v: string) {
     setVenda(v);
     const c = num(custoStr);
     const p = num(v);
-    if (Number.isFinite(c) && c > 0 && Number.isFinite(p) && p > 0) {
-      setMargem(String(lucroPctDe(c, p)));
+    if (Number.isFinite(c) && Number.isFinite(p) && p > 0) {
+      setMargem(String(margemDe(c, p)));
     }
   }
 
@@ -81,22 +81,28 @@ export function PrecoCalculator({
       </div>
       <div>
         <label className="label" htmlFor="margemLucro">
-          Lucro (%)
+          Margem de lucro (%)
         </label>
         <input
           id="margemLucro"
           name="margemLucro"
           type="number"
           step="any"
+          max="99.99"
           placeholder="ex.: 40"
           value={margemStr}
           readOnly={readOnly}
           onChange={(e) => aoMudarMargem(e.target.value)}
           className={cls}
         />
+        {num(margemStr) >= 100 && (
+          <p className="mt-1 text-xs font-semibold text-red-600">
+            A margem de lucro vai até 99,99%: o lucro é uma parte do preço de venda.
+          </p>
+        )}
         {!readOnly && (
           <p className="mt-1 text-xs text-muted">
-            Lucro em cima do custo (ex.: custo R$ 10 com 40% vende a R$ 14; com 200%, a R$ 30).
+            Quanto do preço de venda é lucro (ex.: 70% → custo R$ 10 vende a R$ 33,33).
           </p>
         )}
       </div>
