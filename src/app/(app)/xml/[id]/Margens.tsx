@@ -110,6 +110,9 @@ export function MargemItem({
   const pct = Number(usada);
   const venda =
     usada && custo > 0 && pct >= 0 && pct <= 99 ? vendaPorMargem(custo, pct) : null;
+  // lucro por unidade com o preço que vai valer (o novo ou o que o produto mantém)
+  const precoFinal = venda ?? vendaAtual;
+  const lucro = precoFinal != null && custo > 0 ? precoFinal - custo : null;
 
   return (
     <>
@@ -127,8 +130,17 @@ export function MargemItem({
           data-margem-item
           onChange={(e) => setPropria(e.target.value)}
           onKeyDown={(e) => enterDesce(e, "[data-margem-item]")}
-          className="input input-num py-1 text-right"
+          className="input input-num mt-5 py-1 text-right"
         />
+        {/* o mt-5 de cima compensa esta linha: o campo segue no meio da linha */}
+        <span
+          className={`block h-5 whitespace-nowrap pt-1 text-right text-[11px] font-semibold uppercase tabular-nums ${
+            lucro != null && lucro < 0.005 ? "text-red-600" : "text-green-700"
+          }`}
+        >
+          {lucro != null &&
+            `${lucro <= -0.005 ? "Prejuízo" : "Lucro"} ${money(Math.abs(lucro))}`}
+        </span>
       </td>
       <td className="td whitespace-nowrap text-right tabular-nums">
         {venda != null ? (

@@ -226,12 +226,12 @@ export default async function XmlDetalhePage({
           <colgroup>
             <col className="w-[4.75rem]" />
             <col />
-            <col className="w-36" />
+            <col className="w-32" />
             <col className="w-24" />
             <col className="w-28" />
+            {podeEntrada && <col className="w-36" />}
             {podeEntrada && <col className="w-28" />}
-            {podeEntrada && <col className="w-28" />}
-            <col className="w-64" />
+            <col className="w-60" />
           </colgroup>
           <thead>
             <tr>
@@ -249,7 +249,7 @@ export default async function XmlDetalhePage({
             {doc.items.map((it) => (
               <tr key={it.id} className="align-middle">
                 <td className="td break-all font-mono text-xs">{it.codigo ?? "-"}</td>
-                <td className="td">
+                <td className="td break-words">
                   {it.descricao}
                   <span className="block text-xs text-muted">
                     NCM {it.ncm ?? "-"} · CFOP {it.cfop ?? "-"}
