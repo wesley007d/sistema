@@ -222,7 +222,17 @@ export default async function XmlDetalhePage({
             <option key={m} value={m} />
           ))}
         </datalist>
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[66rem] table-fixed text-sm">
+          <colgroup>
+            <col className="w-[4.75rem]" />
+            <col />
+            <col className="w-36" />
+            <col className="w-24" />
+            <col className="w-28" />
+            {podeEntrada && <col className="w-28" />}
+            {podeEntrada && <col className="w-28" />}
+            <col className="w-64" />
+          </colgroup>
           <thead>
             <tr>
               <th className="th">Cód.</th>
@@ -230,14 +240,15 @@ export default async function XmlDetalhePage({
               <th className="th">Marca</th>
               <th className="th text-right">Qtd</th>
               <th className="th text-right">Vlr unit.</th>
-              {podeEntrada && <th className="th">Margem</th>}
+              {podeEntrada && <th className="th text-right">Margem %</th>}
+              {podeEntrada && <th className="th text-right">Venda</th>}
               <th className="th">Produto vinculado</th>
             </tr>
           </thead>
           <tbody>
             {doc.items.map((it) => (
-              <tr key={it.id} className="align-top">
-                <td className="td font-mono text-xs">{it.codigo ?? "-"}</td>
+              <tr key={it.id} className="align-middle">
+                <td className="td break-all font-mono text-xs">{it.codigo ?? "-"}</td>
                 <td className="td">
                   {it.descricao}
                   <span className="block text-xs text-muted">
@@ -259,23 +270,23 @@ export default async function XmlDetalhePage({
                     </span>
                   )}
                 </td>
-                <td className="td text-right">
+                <td className="td whitespace-nowrap text-right tabular-nums">
                   {num(it.quantidade)} {it.unidade}
                 </td>
-                <td className="td text-right">{money(it.valorUnit)}</td>
+                <td className="td whitespace-nowrap text-right tabular-nums">
+                  {money(it.valorUnit)}
+                </td>
                 {podeEntrada && (
-                  <td className="td">
-                    <MargemItem
-                      itemId={it.id}
-                      descricao={it.descricao}
-                      custo={it.valorUnit}
-                      vendaAtual={it.product?.precoVenda ?? null}
-                    />
-                  </td>
+                  <MargemItem
+                    itemId={it.id}
+                    descricao={it.descricao}
+                    custo={it.valorUnit}
+                    vendaAtual={it.product?.precoVenda ?? null}
+                  />
                 )}
                 <td className="td">
                   {it.vinculado && it.product ? (
-                    <span className="badge bg-green-100 text-green-700">
+                    <span className="badge rounded-md bg-green-100 text-left text-green-700">
                       {it.product.nome}
                     </span>
                   ) : podeEntrada ? (

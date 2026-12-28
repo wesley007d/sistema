@@ -91,7 +91,7 @@ export function MargemGeral() {
   );
 }
 
-/** Margem só deste item; em branco vale a geral. Mostra o preço que vai ficar. */
+/** Colunas Margem e Venda do item: em branco vale a geral; mostra o preço que vai ficar. */
 export function MargemItem({
   itemId,
   descricao,
@@ -112,8 +112,8 @@ export function MargemItem({
     usada && custo > 0 && pct >= 0 && pct <= 99 ? vendaPorMargem(custo, pct) : null;
 
   return (
-    <div className="w-32">
-      <span className="flex items-center gap-1">
+    <>
+      <td className="td">
         <input
           type="number"
           name={`margem_${itemId}`}
@@ -127,18 +127,19 @@ export function MargemItem({
           data-margem-item
           onChange={(e) => setPropria(e.target.value)}
           onKeyDown={(e) => enterDesce(e, "[data-margem-item]")}
-          className="input input-num py-1"
+          className="input input-num py-1 text-right"
         />
-        <span>%</span>
-      </span>
-      <span className="mt-1 block text-xs text-muted">
-        {venda != null
-          ? `venda ${money(venda)}`
-          : vendaAtual != null
-            ? `mantém ${money(vendaAtual)}`
-            : "não muda o preço"}
-      </span>
-    </div>
+      </td>
+      <td className="td whitespace-nowrap text-right tabular-nums">
+        {venda != null ? (
+          <span className="font-medium">{money(venda)}</span>
+        ) : (
+          <span className="text-xs text-muted">
+            {vendaAtual != null ? `mantém ${money(vendaAtual)}` : "não muda"}
+          </span>
+        )}
+      </td>
+    </>
   );
 }
 
@@ -169,7 +170,7 @@ export function MarcaItem({
       data-marca-item
       onChange={(e) => setMarca(itemId, e.target.value)}
       onKeyDown={(e) => enterDesce(e, "[data-marca-item]")}
-      className="input w-36 py-1"
+      className="input py-1"
     />
   );
 }
@@ -190,7 +191,7 @@ export function VincularProduto({
   const [novo, setNovo] = useState(false);
   const escolhido = produtos.find((p) => p.id === id);
   return (
-    <form action={action} className="w-64 space-y-2">
+    <form action={action} className="space-y-2">
       <input type="hidden" name="marca" value={marcas[itemId] ?? ""} />
       <input type="hidden" name="productId" value={id} />
       <input type="hidden" name="criarNovo" value={novo ? "1" : ""} />
