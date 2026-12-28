@@ -165,7 +165,7 @@ export function MarcaItem({
       maxLength={100}
       autoComplete="off"
       value={marcas[itemId] ?? ""}
-      placeholder="digite a marca"
+      placeholder="marca…"
       aria-label={`Marca de ${descricao}`}
       data-marca-item
       onChange={(e) => setMarca(itemId, e.target.value)}
@@ -207,7 +207,7 @@ export function VincularProduto({
         <BuscaItem
           itens={produtos}
           flutuante
-          placeholder="Procure nome, código ou marca…"
+          placeholder="Nome, código ou marca…"
           onEscolher={(v) => {
             setId(v);
             setNovo(false);
