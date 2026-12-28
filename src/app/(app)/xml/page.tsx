@@ -3,7 +3,6 @@ import { requireDb } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { SubmitButton } from "@/components/SubmitButton";
 import { money, date, num } from "@/lib/format";
-import { diaISO } from "@/lib/fuso";
 import { importXml } from "./actions";
 import { LinhaLink } from "@/components/LinhaLink";
 
@@ -26,7 +25,7 @@ export default async function XmlPage({
   const docs = await db.xmlDocument.findMany({
     where: direcao ? { direcao } : undefined,
     include: { _count: { select: { items: true } } },
-    orderBy: { createdAt: "desc" },
+    orderBy: { updatedAt: "desc" },
     take: 200,
   });
 
@@ -56,17 +55,16 @@ export default async function XmlPage({
     manuais.set(chave, g);
   }
   const linhas = [
-    ...docs.map((d) => ({ kind: "xml" as const, dia: diaISO(d.dataEmissao ?? d.createdAt), quando: d.createdAt, d })),
+    ...docs.map((d) => ({ kind: "xml" as const, quando: d.updatedAt, d })),
     ...[...manuais.entries()].map(([chave, g]) => ({
       kind: "manual" as const,
-      dia: diaISO(g.dia),
       quando: g.dia,
       chave,
       g,
     })),
   ].sort(
-    // pela data mostrada na coluna (mais nova em cima); no mesmo dia, o último a entrar
-    (a, b) => b.dia.localeCompare(a.dia) || b.quando.getTime() - a.quando.getTime(),
+    // última movimentação em cima: importar, vincular, lançar ou desfazer
+    (a, b) => b.quando.getTime() - a.quando.getTime(),
   );
 
   return (
@@ -126,7 +124,8 @@ export default async function XmlPage({
             <tr>
               <th className="th">Emitente</th>
               <th className="th">Tipo / Nº</th>
-              <th className="th">Data</th>
+              <th className="th">Emissão</th>
+              <th className="th">Movimentação</th>
               <th className="th text-right">Itens</th>
               <th className="th text-right">Valor</th>
               <th className="th">Status</th>
@@ -135,7 +134,7 @@ export default async function XmlPage({
           <tbody>
             {linhas.length === 0 && (
               <tr>
-                <td className="td text-muted" colSpan={6}>
+                <td className="td text-muted" colSpan={7}>
                   Nenhum XML. Importe um arquivo acima ou emita uma nota.
                 </td>
               </tr>
@@ -169,7 +168,8 @@ export default async function XmlPage({
                       </details>
                     </td>
                     <td className="td">MANUAL</td>
-                    <td className="td text-muted">{l.chave}</td>
+                    <td className="td text-muted">—</td>
+                    <td className="td">{l.chave}</td>
                     <td className="td text-right">{g.itens.length}</td>
                     <td className="td text-right font-medium">{money(g.valor)}</td>
                     <td className="td">
@@ -200,6 +200,7 @@ export default async function XmlPage({
                   {d.tipo} {d.numero ? `nº ${d.numero}` : ""}
                 </td>
                 <td className="td text-muted">{date(d.dataEmissao)}</td>
+                <td className="td">{date(d.updatedAt)}</td>
                 <td className="td text-right">{d._count.items}</td>
                 <td className="td text-right font-medium">{money(d.valorTotal)}</td>
                 <td className="td">

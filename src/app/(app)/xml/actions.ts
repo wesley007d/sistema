@@ -178,8 +178,10 @@ export async function vincularItem(itemId: string, formData: FormData) {
     data: { productId: finalProductId, vinculado: true },
   });
   await completarMarcas(db, [{ productId: finalProductId, marca }]);
-  const doc = await db.xmlItem.findUniqueOrThrow({ where: { id: itemId } });
-  revalidatePath(`/xml/${doc.xmlDocumentId}`);
+  // a nota sobe na lista: foi mexida agora
+  await db.xmlDocument.update({ where: { id: item.xmlDocumentId }, data: { updatedAt: new Date() } });
+  revalidatePath(`/xml/${item.xmlDocumentId}`);
+  revalidatePath("/xml");
 }
 
 /** Cria um produto novo para cada item ainda não vinculado da nota, de uma vez */
@@ -205,6 +207,9 @@ export async function criarTodosNovos(docId: string, formData: FormData) {
     digitadas.push({ productId, marca });
   }
   await completarMarcas(db, digitadas);
+  // a nota sobe na lista: foi mexida agora
+  await db.xmlDocument.update({ where: { id: docId }, data: { updatedAt: new Date() } });
+  revalidatePath("/xml");
   revalidatePath(`/xml/${docId}`);
 }
 
