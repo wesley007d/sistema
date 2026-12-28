@@ -6,12 +6,16 @@ const quem = (c: CompraProduto) => c.fornecedor ?? "fornecedor não informado";
 
 function Linha({ rotulo, compra }: { rotulo: string; compra: CompraProduto }) {
   return (
-    <p>
-      {rotulo}: <b>{money(compra.custo)}</b>{" "}
-      <span className="text-muted">
-        · {quem(compra)} · {dia(compra.data)}
-      </span>
-    </p>
+    <tr className="align-baseline">
+      <td className="whitespace-nowrap py-0.5 pr-3">{rotulo}</td>
+      <td className="whitespace-nowrap py-0.5 pr-4 text-right font-bold tabular-nums">
+        {money(compra.custo)}
+      </td>
+      <td className="py-0.5 pr-4 text-muted">{quem(compra)}</td>
+      <td className="whitespace-nowrap py-0.5 text-right tabular-nums text-muted">
+        {dia(compra.data)}
+      </td>
+    </tr>
   );
 }
 
@@ -27,8 +31,12 @@ export function ComprasAnteriores({ compras }: { compras: CompraProduto[] }) {
 
   return (
     <div className="mt-5 space-y-1 border-t border-border pt-4 text-sm">
-      <Linha rotulo="Última compra" compra={ultima} />
-      {anterior && <Linha rotulo="Preço antigo" compra={anterior} />}
+      <table>
+        <tbody>
+          <Linha rotulo="Última compra" compra={ultima} />
+          {anterior && <Linha rotulo="Preço antigo" compra={anterior} />}
+        </tbody>
+      </table>
       {pct !== "0" && (
         <p className={`text-xs font-medium ${variacao > 0 ? "text-red-600" : "text-green-700"}`}>
           {variacao > 0 ? "▲ subiu" : "▼ baixou"} {pct}% desde a compra anterior
