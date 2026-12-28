@@ -29,11 +29,14 @@ export function BuscaItem({
   onEscolher,
   placeholder = "Digite o nome ou código…",
   limite = 30,
+  flutuante = false,
 }: {
   itens: ItemBusca[];
   onEscolher: (id: string) => void;
   placeholder?: string;
   limite?: number;
+  /** dentro de tabela com rolagem: a lista abre por cima, sem ser cortada */
+  flutuante?: boolean;
 }) {
   const [termo, setTermo] = useState("");
   const [aberto, setAberto] = useState(false);
@@ -60,6 +63,31 @@ export function BuscaItem({
   useEffect(() => {
     if (listaRef.current) listaRef.current.scrollTop = 0;
   }, [resultados]);
+
+  // lista flutuante acompanha o campo; sem espaço embaixo, abre para cima
+  const [pos, setPos] = useState<React.CSSProperties>();
+  useEffect(() => {
+    if (!flutuante || !aberto) return;
+    const medir = () => {
+      const r = caixaRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const largura = Math.min(Math.max(r.width, 420), window.innerWidth - 16);
+      const acima = window.innerHeight - r.bottom < 300 && r.top > 300;
+      setPos({
+        position: "fixed",
+        width: largura,
+        left: Math.max(8, Math.min(r.left, window.innerWidth - largura - 8)),
+        ...(acima ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom }),
+      });
+    };
+    medir();
+    window.addEventListener("scroll", medir, true);
+    window.addEventListener("resize", medir);
+    return () => {
+      window.removeEventListener("scroll", medir, true);
+      window.removeEventListener("resize", medir);
+    };
+  }, [flutuante, aberto]);
 
   // clicar fora fecha a lista
   useEffect(() => {
@@ -121,6 +149,7 @@ export function BuscaItem({
       {aberto && termo.trim() && (
         <ul
           ref={listaRef}
+          style={flutuante ? pos : undefined}
           className="absolute z-20 mt-1 max-h-72 w-full min-w-80 overflow-auto rounded-md border border-border bg-surface shadow-lg"
         >
           {resultados.length === 0 && (

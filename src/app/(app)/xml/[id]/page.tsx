@@ -14,8 +14,15 @@ import {
   vincularItem,
 } from "../actions";
 
-import { BarraLancar, MargemGeral, MargemItem, MargensProvider } from "./Margens";
-import { FORM_LANCAR } from "./form-lancar";
+import {
+  BarraLancar,
+  MarcaItem,
+  MargemGeral,
+  MargemItem,
+  MargensProvider,
+  VincularProduto,
+} from "./Margens";
+import { FORM_CRIAR_TODOS, FORM_LANCAR } from "./form-lancar";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +36,7 @@ export default async function XmlDetalhePage({
   const [doc, produtos, contas] = await Promise.all([
     db.xmlDocument.findUnique({
       where: { id },
-      include: { items: { include: { product: true } } },
+      include: { items: { include: { product: true }, orderBy: { id: "asc" } } },
     }),
     db.product.findMany({ where: { ativo: true }, orderBy: { nome: "asc" } }),
     db.cashAccount.findMany({ where: { ativo: true }, orderBy: { createdAt: "asc" } }),
@@ -47,10 +54,25 @@ export default async function XmlDetalhePage({
     .map((f) => FORMAS_TPAG[f] ?? `código ${f}`)
     .join(", ");
   const sugestao = parsed ? sugestaoPagamento(parsed) : "PRAZO";
+  const marcas = [...new Set(produtos.flatMap((p) => (p.marca ? [p.marca] : [])))].sort();
   const hoje = new Date().toLocaleDateString("en-CA"); // yyyy-mm-dd
 
   return (
-    <MargensProvider>
+    <MargensProvider
+      produtos={
+        podeEntrada
+          ? produtos.map((p) => ({
+              id: p.id,
+              sku: p.sku,
+              nome: p.nome,
+              marca: p.marca,
+              codigoBarras: p.codigoBarras,
+              precoVenda: p.precoVenda,
+              estoque: p.estoque,
+            }))
+          : []
+      }
+    >
       <PageHeader
         title={`${doc.tipo} ${doc.numero ? `nº ${doc.numero}` : ""}`}
         subtitle={
@@ -180,12 +202,12 @@ export default async function XmlDetalhePage({
             {podeEntrada && (
               <p className="text-xs text-muted">
                 Vincule cada item a um produto do catálogo (ou crie um novo) antes de
-                lançar em estoque.
+                lançar em estoque. A marca digitada vai para o cadastro do produto.
               </p>
             )}
           </div>
           {podeEntrada && naoVinculados > 0 && (
-            <form action={criarTodosNovos.bind(null, id)}>
+            <form id={FORM_CRIAR_TODOS} action={criarTodosNovos.bind(null, id)}>
               <ConfirmButton
                 className="btn-primary"
                 message={`Criar ${naoVinculados} produto(s) novo(s), um para cada item ainda não vinculado? Itens cujo código já existe no catálogo são ligados ao produto existente.`}
@@ -195,6 +217,11 @@ export default async function XmlDetalhePage({
             </form>
           )}
         </header>
+        <datalist id="marcas-xml">
+          {marcas.map((m) => (
+            <option key={m} value={m} />
+          ))}
+        </datalist>
         <table className="w-full text-sm">
           <thead>
             <tr>
@@ -220,6 +247,12 @@ export default async function XmlDetalhePage({
                 <td className="td">
                   {it.product?.marca ? (
                     <span className="font-semibold">{it.product.marca}</span>
+                  ) : podeEntrada ? (
+                    <MarcaItem
+                      itemId={it.id}
+                      descricao={it.descricao}
+                      vinculado={it.vinculado && !!it.product}
+                    />
                   ) : (
                     <span className="text-xs text-muted">
                       {it.product ? "sem marca" : "—"}
@@ -246,30 +279,10 @@ export default async function XmlDetalhePage({
                       {it.product.nome}
                     </span>
                   ) : podeEntrada ? (
-                    <form
+                    <VincularProduto
+                      itemId={it.id}
                       action={vincularItem.bind(null, it.id)}
-                      className="flex flex-wrap items-center gap-2"
-                    >
-                      <select
-                        name="productId"
-                        className="input max-w-52 py-1 text-xs"
-                        defaultValue=""
-                      >
-                        <option value="">— escolher produto —</option>
-                        {produtos.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.sku} · {p.nome}
-                          </option>
-                        ))}
-                      </select>
-                      <label className="flex items-center gap-1 text-xs">
-                        <input type="checkbox" name="criarNovo" value="1" />
-                        criar novo
-                      </label>
-                      <button type="submit" className="btn-ghost px-2 py-1 text-xs">
-                        vincular
-                      </button>
-                    </form>
+                    />
                   ) : (
                     <span className="text-xs text-muted">não vinculado</span>
                   )}

@@ -8,7 +8,7 @@ import { parseNumber, str } from "@/lib/format";
 import { FORMAS_TPAG, parseNfeXml } from "@/lib/xml/parse-nfe";
 import { getDefaultCashAccount } from "@/lib/finance";
 import { gerarSkuProduto } from "@/lib/produto-sku";
-import { marcaPeloGtin } from "@/lib/marca-ean";
+import { espalharMarca, marcaPeloGtin } from "@/lib/marca-ean";
 import { vendaPorMargem } from "@/lib/preco";
 
 /** Importa um ou mais arquivos XML (NF-e / NFS-e) de entrada */
@@ -127,11 +127,38 @@ async function autoVincular(db: ScopedDb, docId: string) {
   }
 }
 
+const lerMarca = (formData: FormData, campo: string) =>
+  str(formData.get(campo)).slice(0, 100) || null;
+
+/**
+ * Grava as marcas digitadas na nota nos produtos que ainda estão sem, e só
+ * depois repassa aos outros do mesmo fabricante (o digitado vale mais).
+ */
+async function completarMarcas(
+  db: ScopedDb,
+  digitadas: { productId: string; marca: string | null }[],
+) {
+  const lista = digitadas.filter((d) => d.marca);
+  for (const { productId, marca } of lista)
+    await db.product.updateMany({
+      where: { id: productId, OR: [{ marca: null }, { marca: "" }] },
+      data: { marca },
+    });
+  for (const { productId, marca } of lista) {
+    const p = await db.product.findUnique({
+      where: { id: productId },
+      select: { codigoBarras: true, marca: true },
+    });
+    if (p?.marca === marca) await espalharMarca(db, productId, p.codigoBarras, marca);
+  }
+}
+
 /** Vincula um item do XML a um produto existente ou cria um novo produto */
 export async function vincularItem(itemId: string, formData: FormData) {
   const { user, db } = await requireDbPermission("xml");
   const productId = str(formData.get("productId"));
   const criarNovo = str(formData.get("criarNovo")) === "1";
+  const marca = lerMarca(formData, "marca");
   const item = await db.xmlItem.findUniqueOrThrow({
     where: { id: itemId },
     include: { xmlDocument: { select: { conteudo: true } } },
@@ -141,7 +168,7 @@ export async function vincularItem(itemId: string, formData: FormData) {
 
   if (criarNovo) {
     const gtin = gtinsDoXml(item.xmlDocument.conteudo).get(chaveItem(item)) ?? null;
-    finalProductId = await produtoDoItem(db, user.companyId, item, gtin);
+    finalProductId = await produtoDoItem(db, user.companyId, item, gtin, marca);
   }
 
   if (!finalProductId) throw new Error("Selecione um produto ou marque 'criar novo'.");
@@ -150,12 +177,13 @@ export async function vincularItem(itemId: string, formData: FormData) {
     where: { id: itemId },
     data: { productId: finalProductId, vinculado: true },
   });
+  await completarMarcas(db, [{ productId: finalProductId, marca }]);
   const doc = await db.xmlItem.findUniqueOrThrow({ where: { id: itemId } });
   revalidatePath(`/xml/${doc.xmlDocumentId}`);
 }
 
 /** Cria um produto novo para cada item ainda não vinculado da nota, de uma vez */
-export async function criarTodosNovos(docId: string) {
+export async function criarTodosNovos(docId: string, formData: FormData) {
   const { user, db } = await requireDbPermission("xml");
   const doc = await db.xmlDocument.findUniqueOrThrow({
     where: { id: docId },
@@ -165,14 +193,18 @@ export async function criarTodosNovos(docId: string) {
     throw new Error("Este XML já foi lançado em estoque.");
 
   const gtins = gtinsDoXml(doc.conteudo);
+  const digitadas = [];
   for (const item of doc.items.filter((i) => !i.vinculado)) {
     const gtin = gtins.get(chaveItem(item)) ?? null;
-    const productId = await produtoDoItem(db, user.companyId, item, gtin);
+    const marca = lerMarca(formData, `marca_${item.id}`);
+    const productId = await produtoDoItem(db, user.companyId, item, gtin, marca);
     await db.xmlItem.update({
       where: { id: item.id },
       data: { productId, vinculado: true },
     });
+    digitadas.push({ productId, marca });
   }
+  await completarMarcas(db, digitadas);
   revalidatePath(`/xml/${docId}`);
 }
 
@@ -180,7 +212,7 @@ export async function criarTodosNovos(docId: string) {
  * Produto para um item da nota: usa o código do fornecedor como SKU (ajuda a
  * casar em importações futuras) ou gera um automático se a nota não trouxe
  * código. Se já existe produto com esse SKU, reaproveita. Grava o código de
- * barras da nota e herda a marca de outro produto do mesmo fabricante.
+ * barras da nota e a marca digitada; sem ela, herda a do mesmo fabricante.
  */
 async function produtoDoItem(
   db: ScopedDb,
@@ -193,6 +225,7 @@ async function produtoDoItem(
     ncm: string | null;
   },
   gtin: string | null,
+  marcaDigitada: string | null,
 ) {
   const sku = item.codigo || (await gerarSkuProduto(db, companyId));
   const existe = await db.product.findUnique({
@@ -200,7 +233,7 @@ async function produtoDoItem(
   });
   if (existe) {
     if (gtin && (!existe.codigoBarras || !existe.marca)) {
-      const marca = existe.marca || (await marcaPeloGtin(db, gtin));
+      const marca = existe.marca || marcaDigitada || (await marcaPeloGtin(db, gtin));
       await db.product.update({
         where: { id: existe.id },
         data: { codigoBarras: existe.codigoBarras || gtin, marca },
@@ -214,7 +247,7 @@ async function produtoDoItem(
       sku,
       nome: item.descricao,
       codigoBarras: gtin,
-      marca: await marcaPeloGtin(db, gtin),
+      marca: marcaDigitada || (await marcaPeloGtin(db, gtin)),
       unidade: item.unidade || "UN",
       precoCusto: item.valorUnit,
       precoVenda: Math.round(item.valorUnit * 1.4 * 100) / 100,
@@ -398,6 +431,15 @@ export async function lancarEstoque(docId: string, formData: FormData) {
       });
     }
   }, { timeout: 120_000, maxWait: 10_000 });
+
+  // marcas digitadas nos produtos que estavam sem
+  await completarMarcas(
+    db,
+    vinculados.map((it) => ({
+      productId: it.productId!,
+      marca: lerMarca(formData, `marca_${it.id}`),
+    })),
+  );
 
   revalidatePath(`/xml/${docId}`);
   revalidatePath("/xml");
