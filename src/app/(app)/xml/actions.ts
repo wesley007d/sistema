@@ -261,11 +261,19 @@ export async function lancarEstoque(docId: string, formData: FormData) {
     throw new Error("Nenhum item vinculado a produto. Vincule os itens primeiro.");
 
   const pagamento = str(formData.get("pagamento")) === "PAGO" ? "PAGO" : "PRAZO";
-  // % sobre o custo para já deixar o preço de venda pronto; vazio = não mexe
-  const margemStr = str(formData.get("margem"));
-  const margem = margemStr ? parseNumber(margemStr) : null;
-  if (margem != null && (margem < 0 || margem >= 100))
-    throw new Error("A margem precisa ser de 0% até 99% (é a parte do preço de venda que é lucro).");
+  // margem para já deixar o preço de venda pronto: a do item, senão a geral;
+  // as duas vazias = não mexe no preço
+  const lerMargem = (campo: string) => {
+    const s = str(formData.get(campo));
+    const m = s ? parseNumber(s) : null;
+    if (m != null && (m < 0 || m >= 100))
+      throw new Error("A margem precisa ser de 0% até 99% (é a parte do preço de venda que é lucro).");
+    return m;
+  };
+  const margemGeral = lerMargem("margem");
+  const margens = new Map(
+    vinculados.map((it) => [it.id, lerMargem(`margem_${it.id}`) ?? margemGeral]),
+  );
   const accountId = str(formData.get("accountId"));
   const vencStr = str(formData.get("vencimento"));
   const vencimento = /^\d{4}-\d{2}-\d{2}$/.test(vencStr)
@@ -285,6 +293,7 @@ export async function lancarEstoque(docId: string, formData: FormData) {
     const observacao = `XML ${doc.numero ?? ""} - ${doc.emitenteNome ?? ""}`.trim();
     const movimentos = [];
     for (const it of vinculados) {
+      const margem = margens.get(it.id) ?? null;
       const p = await tx.product.update({
         where: { id: it.productId! },
         data: {

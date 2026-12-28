@@ -14,6 +14,9 @@ import {
   vincularItem,
 } from "../actions";
 
+import { MargemGeral, MargemItem, MargensProvider } from "./Margens";
+import { FORM_LANCAR } from "./form-lancar";
+
 export const dynamic = "force-dynamic";
 
 export default async function XmlDetalhePage({
@@ -47,7 +50,7 @@ export default async function XmlDetalhePage({
   const hoje = new Date().toLocaleDateString("en-CA"); // yyyy-mm-dd
 
   return (
-    <div>
+    <MargensProvider>
       <PageHeader
         title={`${doc.tipo} ${doc.numero ? `nº ${doc.numero}` : ""}`}
         subtitle={
@@ -95,7 +98,7 @@ export default async function XmlDetalhePage({
               ? `Tem ${duplicatas.length} parcela(s) de cobrança.`
               : "Não tem parcelas de cobrança."}
           </p>
-          <form action={lancarEstoque.bind(null, id)} className="mt-4 space-y-4">
+          <form id={FORM_LANCAR} action={lancarEstoque.bind(null, id)} className="mt-4 space-y-4">
             <label className="flex items-start gap-2">
               <input
                 type="radio"
@@ -152,22 +155,16 @@ export default async function XmlDetalhePage({
               </span>
             </label>
             <label className="block border-t border-border pt-4">
-              <span className="font-medium">Preço de venda: margem de lucro (%)</span>
+              <span className="font-medium">Preço de venda: margem de lucro geral (%)</span>
               <span className="block text-xs text-muted">
                 Ao lançar, o preço de venda de cada produto da nota é calculado para que
                 esta porcentagem do preço seja lucro (ex.: custo R$ 10,00 com 70% de
-                margem = venda R$ 33,33). Deixe em branco para não mexer nos preços.
+                margem = venda R$ 33,33). Produto com margem diferente: preencha a coluna
+                “Margem” na lista de itens abaixo; quem ficar em branco usa esta. Deixe
+                esta em branco para não mexer nos preços dos demais.
               </span>
               <span className="mt-1 flex items-center gap-2">
-                <input
-                  type="number"
-                  name="margem"
-                  min={0}
-                  max={99}
-                  step="0.01"
-                  defaultValue={40}
-                  className="input max-w-28"
-                />
+                <MargemGeral />
                 <span className="text-sm">%</span>
               </span>
             </label>
@@ -205,6 +202,7 @@ export default async function XmlDetalhePage({
               <th className="th">Descrição</th>
               <th className="th text-right">Qtd</th>
               <th className="th text-right">Vlr unit.</th>
+              {podeEntrada && <th className="th">Margem</th>}
               <th className="th">Produto vinculado</th>
             </tr>
           </thead>
@@ -222,6 +220,16 @@ export default async function XmlDetalhePage({
                   {num(it.quantidade)} {it.unidade}
                 </td>
                 <td className="td text-right">{money(it.valorUnit)}</td>
+                {podeEntrada && (
+                  <td className="td">
+                    <MargemItem
+                      itemId={it.id}
+                      descricao={it.descricao}
+                      custo={it.valorUnit}
+                      vendaAtual={it.product?.precoVenda ?? null}
+                    />
+                  </td>
+                )}
                 <td className="td">
                   {it.vinculado && it.product ? (
                     <span className="badge bg-green-100 text-green-700">
@@ -279,7 +287,7 @@ export default async function XmlDetalhePage({
           </form>
         )}
       </div>
-    </div>
+    </MargensProvider>
   );
 }
 
